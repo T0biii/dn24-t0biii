@@ -44,6 +44,10 @@ Die Seite liegt dann auf `http://127.0.0.1:8090`. Vom eigenen Rechner aus geht e
 
 ## Cloudflare Tunnel
 
+Voraussetzung: Die Domain wird im selben Cloudflare-Konto verwaltet, ihre Nameserver
+zeigen also auf Cloudflare. Ein CNAME bei einem anderen DNS-Anbieter reicht im
+Free-Tarif nicht ([Doku](https://developers.cloudflare.com/dns/zone-setups/partial-setup/)).
+
 1. Im Cloudflare-Dashboard unter *Networking > Tunnels* einen Tunnel anlegen und den
    Token kopieren (der lange Wert, der mit `eyJ` beginnt).
 2. Token als root auf dem Server ablegen: Befehl starten, Token einfügen, Enter, Strg+D.
@@ -73,5 +77,9 @@ systemctl list-timers dn42-status.timer
 journalctl -u dn42-status -n 20
 docker logs --tail 20 dn42status-tunnel
 ```
+
+Meldet der Tunnel `Failed to read token file: permission denied`, gehört die Datei dem
+falschen Benutzer: `chown 65532 tunnel-token && chmod 400 tunnel-token`, dann
+`docker compose restart tunnel`.
 
 Ist die letzte Prüfung älter als 4 Minuten, zeigt die Seite „Status unbekannt".
