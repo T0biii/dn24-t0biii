@@ -37,7 +37,27 @@ Neue Tunnel müssen dort in `PEERS` und `TUNNELS` ergänzt werden.
 - `g-load` und `lare` neu angelegt. Bei `g-load` hat sich der Port der Gegenseite geändert.
 - `sidereal` ist neu dazugekommen.
 
+## 6. Debian 13
+
+Am 23.12.2026 von Debian 12 auf 13 aktualisiert (BIRD 2.0.12 auf 2.17.6). Dabei angepasst:
+
+- **sysctl:** Debian 13 liest `/etc/sysctl.conf` nicht mehr. Die Werte stehen jetzt in
+  `/etc/sysctl.d/90-dn42.conf`. `net.ipv4.conf.*.rp_filter=0` ist nötig, weil Debian 13
+  sonst jedes Interface auf 2 setzt.
+- **BIRD:** `max version 1;` im RPKI-Protokoll. BIRD fragt sonst mit RTR-Version 2 an,
+  StayRTR trennt dann ohne Antwort. Ohne ROA-Daten verwirft BIRD alle dn42-Routen.
+- **Netzwerk:** `enp5s0.network` greift auch bei anderen Namen (`en*`, `eth*`), und
+  `ClientIdentifier` steht unter `[DHCPv4]`.
+
+Nach einem Reboot dauert es etwa 90 Sekunden, bis die dn42-Routen da sind: BIRD startet
+vor dem Netzwerk, und der erste Versuch zu StayRTR schlägt fehl.
+
+BIRD meldet beim Prüfen `Inferring function … return type`. Das ist nur ein Hinweis.
+
 ## Zurücknehmen
+
+Die Befehle gelten für die Punkte 1 bis 5. Das Backup enthält `max version 1;` nicht,
+die Zeile muss danach wieder in die `bird.conf`.
 
 Als root:
 

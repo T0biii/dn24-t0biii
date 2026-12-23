@@ -1,11 +1,9 @@
 [Match]
-Name=enp5s0
+Name=enp5s0 en* eth*
 
 [Network]
 DHCP=true
 
 [DHCPv4]
 UseDomains=true
-
-[DHCP]
 ClientIdentifier=mac

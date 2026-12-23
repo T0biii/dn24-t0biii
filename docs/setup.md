@@ -7,8 +7,8 @@ Stand: 23.12.2026.
 | | |
 |---|---|
 | Host | `t0biii-dn42-01`, virtuelle Maschine unter Incus |
-| Betriebssystem | Debian 12 (bookworm), Kernel 6.1 |
-| Routing | BIRD 2.0.12 (`bird2` aus Debian), systemd-Dienst `bird` |
+| Betriebssystem | Debian 13 (trixie), Kernel 6.12 |
+| Routing | BIRD 2.17.6 (`bird2` aus Debian), systemd-Dienst `bird` |
 | Tunnel | WireGuard (`wireguard-tools`), Configs in `/etc/wireguard` |
 | ROA / RPKI | StayRTR als Docker-Container, Compose-Datei in `/opt/docker-rpki` |
 | Netzwerk | systemd-networkd, Uplink `enp5s0` per DHCP und Router Advertisement |
@@ -35,7 +35,7 @@ StayRTR lädt sie von `https://dn42.burble.com/roa/dn42_roa_46.json`.
 
 Forwarding ist für IPv4 und IPv6 an, `rp_filter` ist aus. Das entspricht den
 [Empfehlungen im dn42-Wiki](https://wiki.dn42.dev/howto/networksettings).
-Die Werte stehen auf dem Server in `/etc/sysctl.conf`, im Repo in
+Die Werte stehen auf dem Server in `/etc/sysctl.d/90-dn42.conf`, im Repo in
 [configs/sysctl.d/90-dn42.conf](../configs/sysctl.d/90-dn42.conf).
 
 ## Adressen
