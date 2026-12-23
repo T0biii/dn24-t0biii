@@ -39,3 +39,14 @@ p { margin: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 20px; }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--none); }
 noscript { display: block; text-align: center; padding: 16px; }
+a, .link { color: inherit; text-decoration: underline; }
+nav { margin-top: 6px; font-size: 14px; }
+.lg { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 24px 0 12px; }
+.lg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.lg .grow { flex: 1 1 220px; }
+.lg select, .lg input, .lg button { font: inherit; font-size: 16px; height: 42px; padding: 0 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 100%; }
+.lg button { width: auto; font-weight: 600; color: var(--page); background: var(--text); cursor: pointer; }
+.lg button:disabled { opacity: .5; cursor: default; }
+.link { font: inherit; background: none; border: 0; padding: 0; margin-left: 6px; cursor: pointer; }
+#msg { margin-top: 20px; }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 13px/1.5 ui-monospace, monospace; tab-size: 4; }

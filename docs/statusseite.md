@@ -9,15 +9,18 @@ ROA-Prüfung läuft, dazu den Verlauf der letzten 24 Stunden.
 birdc, wg -- collect.py (systemd-Timer, jede Minute) -- status.json
                                                             |
 Browser -- Cloudflare -- cloudflared (Docker) -- nginx (Docker)
+                                                            |
+birdc -r, ping, traceroute -- lg.py (systemd) -- Unix-Socket
 ```
 
 Die Daten sammelt ein kleines Skript auf dem Host. Der Webcontainer sieht nur die
-fertige `status.json` und hat keinen Zugriff auf BIRD, WireGuard oder Docker.
+fertige `status.json` und den Socket des Looking Glass. Er hat keinen Zugriff auf
+BIRD, WireGuard oder Docker.
 
 | Server | Repo |
 |---|---|
 | `/opt/docker-status` | [configs/docker-status](../configs/docker-status) |
-| `/etc/systemd/system/dn42-status.{service,timer}` | [configs/systemd](../configs/systemd) |
+| `/etc/systemd/system/dn42-status.{service,timer}`, `dn42-lg.{service,socket}` | [configs/systemd](../configs/systemd) |
 | `/var/lib/dn42-status` | Verlauf und `status.json`, nicht im Repo |
 | `/opt/docker-status/tunnel-token` | Secret, nicht im Repo |
 
@@ -28,15 +31,32 @@ Zeitpunkt, Alter des Tunnel-Handshakes, Anzahl der Routen und ROA-Einträge.
 Nicht sichtbar: IP-Adressen, Endpoints, Ports, Schlüssel, Datenmengen und der Tunnel
 `vm-home`. Der Webserver schreibt kein Zugriffslog.
 
+## Looking Glass
+
+| Abfrage | Befehl | Erlaubte Ziele |
+|---|---|---|
+| Route | `birdc -r show route for <Ziel> all` | IP oder Präfix aus dem dn42 |
+| Ping | `ping`, 4 Pakete | einzelne IP aus `172.20.0.0/14`, `172.31.0.0/16`, `fd00::/8` |
+| Traceroute | `traceroute`, höchstens 20 Hops | wie Ping |
+
+Ping und Traceroute gehen nur zu Adressen, für die BIRD eine dn42-Route hat, und nicht
+in das eigene Netz. Die Ausgabe zeigt AS-Pfade, Communities, Tunnelnamen und
+Link-Local-Adressen der Peers, bei Traceroute die Router auf dem Weg.
+
+Limits: 10 Abfragen pro Minute und Besucher, insgesamt eine pro Sekunde (jeweils mit
+kleinem Puffer), höchstens 3 gleichzeitig. Einzelne Abfragen werden nicht protokolliert.
+
+Abschalten: `systemctl disable --now dn42-lg.socket dn42-lg.service`.
+
 ## Installieren
 
 Als root im Repo:
 
 ```sh
 cp -r configs/docker-status /opt/
-cp configs/systemd/dn42-status.* /etc/systemd/system/
+cp configs/systemd/dn42-status.* configs/systemd/dn42-lg.* /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now dn42-status.timer
+systemctl enable --now dn42-status.timer dn42-lg.socket
 systemctl start dn42-status.service
 cd /opt/docker-status && docker compose up -d status
 ```

@@ -1,0 +1,24 @@
+[Unit]
+Description=dn42 looking glass backend
+After=bird.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/docker-status/lg.py
+DynamicUser=yes
+# für den BIRD-Socket, lg.py nutzt nur "birdc -r" (nur lesen)
+SupplementaryGroups=bird
+Restart=on-failure
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+# Pakete nur ins dn42, auch wenn in lg.py etwas schiefgeht
+IPAddressDeny=any
+IPAddressAllow=172.20.0.0/14 172.31.0.0/16 fd00::/8
+TasksMax=32
+MemoryMax=128M

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>dn42 Looking Glass</title>
+<link rel="stylesheet" href="style.css">
+<script src="lg.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Looking Glass</h1>
+    <p class="muted">So sieht t0biii-dn42-01 (AS4242422449) das dn42.</p>
+    <nav><a href="./">Zurück zum Status</a></nav>
+  </header>
+  <form id="form" class="lg">
+    <label>Abfrage
+      <select id="type">
+        <option value="route">Route</option>
+        <option value="ping">Ping</option>
+        <option value="trace">Traceroute</option>
+      </select>
+    </label>
+    <label class="grow">IP-Adresse oder Präfix
+      <input id="target" required maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="172.20.0.53">
+    </label>
+    <button id="go">Abfragen</button>
+  </form>
+  <p class="muted">Beispiele:
+    <button type="button" class="link" data-target="172.20.0.53">172.20.0.53</button>
+    <button type="button" class="link" data-target="fd42:d42:d42:54::1">fd42:d42:d42:54::1</button>
+  </p>
+  <p id="msg" class="muted" role="status"></p>
+  <pre id="out" tabindex="0" aria-label="Ergebnis" hidden></pre>
+</main>
+<noscript>Diese Seite braucht JavaScript.</noscript>
+</body>
+</html>
