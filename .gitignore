@@ -1,0 +1,9 @@
+# Secrets und Rohdaten gehören nicht ins Repo
+*.key
+*.psk
+*.pem
+.env
+*.env
+*snapshot*.txt
+wg*.conf
+/configs/wireguard/*.conf

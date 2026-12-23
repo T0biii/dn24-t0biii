@@ -1,0 +1,9 @@
+services:
+    stayrtr:
+        container_name: dn42rpki
+        ports:
+            - 8282:8282
+        restart: always
+        image: rpki/stayrtr
+        #network_mode: "host"
+        command: -checktime=false -cache=https://dn42.burble.com/roa/dn42_roa_46.json
