@@ -1,6 +1,6 @@
 # Aufbau
 
-Stand: 23.12.2026, ohne root-Rechte ausgelesen.
+Stand: 23.12.2026.
 
 ## System
 
@@ -35,11 +35,35 @@ Forwarding ist für IPv4 und IPv6 an, `rp_filter` ist aus. Das entspricht den
 Die Werte stehen auf dem Server in `/etc/sysctl.conf`, im Repo in
 [configs/sysctl.d/90-dn42.conf](../configs/sysctl.d/90-dn42.conf).
 
-## Noch nicht erfasst
+## Adressen
 
-Diese Teile sind nur mit root lesbar und fehlen hier deshalb:
+| | |
+|---|---|
+| ASN | AS4242422449 |
+| IPv4-Netz | `172.22.124.16/28`, Router `172.22.124.17` |
+| IPv6-Netz | `fd5d:e0ef:e7e3::/48`, Router `fd5d:e0ef:e7e3::1` |
+| Region-Community | `(64511, 1276)` |
 
-- eigene ASN, dn42-Präfixe und Router-Adressen
-- Peers, Tunnel-Interfaces und BGP-Sessions
-- BIRD-Filter und die Einbindung der ROA-Tabellen
-- aktive Firewall-Regeln
+## Peers
+
+| Interface | ASN | BGP-Session | WireGuard-Port |
+|---|---|---|---|
+| `g-load` | 4242423914 | Link-Local, IPv4 und IPv6 in einer Session | 42196 |
+| `iEdon` | 4242422189 | zwei Sessions, IPv4 und IPv6 getrennt | 42194 |
+| `lare` | 4242423035 | Link-Local, IPv4 und IPv6 in einer Session | 42195 |
+| `sunnet` | 4242423088 | Link-Local, IPv4 und IPv6 in einer Session | 42197 |
+| `vm-home` | keine | eigener Tunnel ohne BGP | 42101 |
+
+Dazu kommt eine Multihop-Session zum
+[Route Collector](https://wiki.dn42.dev/services/Route-Collector) (AS4242422602).
+Er bekommt Routen, liefert aber keine.
+
+## BIRD
+
+- `bird.conf`: eigene Netze, ROA-Tabellen, Kernel-Export, Template `dnpeers`
+- `community_filters.conf`: Import- und Exportfilter, dn42-Communities für Latenz,
+  Bandbreite und Verschlüsselung
+- `peers/*.conf`: eine Datei pro Peer
+
+Die Kommentare aus den Originaldateien fehlen im Repo, weil das Snapshot-Skript
+sie entfernt.

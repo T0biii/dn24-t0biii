@@ -1,0 +1,13 @@
+[Unit]
+Description=dn42 firewall rules
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables-dn42.nft
+ExecStop=/usr/sbin/nft delete table inet dn42
+
+[Install]
+WantedBy=multi-user.target

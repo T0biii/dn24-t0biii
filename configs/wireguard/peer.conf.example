@@ -1,0 +1,12 @@
+# Vorlage für /etc/wireguard/<name>.conf (Rechte 600). Keine echten Keys einchecken.
+[Interface]
+PrivateKey = <PRIVATE_KEY>
+ListenPort = <PORT>
+Table = off
+PostUp = ip addr add <EIGENE_LINK_LOCAL>/64 dev %i
+PostUp = ip addr add 172.22.124.17/32 dev %i
+
+[Peer]
+PublicKey = <PEER_PUBLIC_KEY>
+Endpoint = <PEER_HOST>:<PEER_PORT>
+AllowedIPs = 10.0.0.0/8, 172.20.0.0/14, 172.31.0.0/16, fd00::/8, fe80::/64

@@ -1,0 +1,32 @@
+#!/usr/sbin/nft -f
+# Eigene Tabelle neben den Docker-Regeln. Bewusst ohne "flush ruleset",
+# denn das würde die Regeln von Docker löschen.
+# Neue Tunnel in PEERS ergänzen.
+
+define WAN = "enp5s0"
+define PEERS = { "g-load", "iEdon", "lare", "sunnet" }
+define TUNNELS = { "g-load", "iEdon", "lare", "sunnet", "vm-home" }
+
+table inet dn42
+delete table inet dn42
+table inet dn42 {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		# BGP und LLMNR nicht aus dem Internet annehmen
+		iifname $WAN tcp dport { 179, 5355 } drop
+		iifname $WAN udp dport 5355 drop
+		# Fremde Peers: nur Antworten, ICMP und BGP
+		iifname $PEERS ct state established,related accept
+		iifname $PEERS meta l4proto { icmp, ipv6-icmp } accept
+		iifname $PEERS tcp dport 179 accept
+		iifname $PEERS reject
+	}
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		# dn42 und Internet nicht verbinden
+		iifname $TUNNELS oifname $WAN drop
+		iifname $WAN oifname $TUNNELS drop
+		# MSS an die Tunnel-MTU anpassen
+		oifname $TUNNELS tcp flags & (syn | rst) == syn tcp option maxseg size set rt mtu
+	}
+}

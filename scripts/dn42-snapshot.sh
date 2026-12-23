@@ -17,6 +17,8 @@ wg_conf() {
       key = $0; sub(/[[:space:]]*=.*/, "", key); gsub(/[[:space:]]/, "", key)
       if (tolower(key) ~ /^(address|listenport|allowedips|endpoint|table|mtu|persistentkeepalive|dns|fwmark|saveconfig)$/) {
         sub(/[#;].*/, ""); print
+      } else if (tolower(key) ~ /^(preup|postup|predown|postdown)$/ && $0 ~ /=[[:space:]]*(\/usr)?(\/s?bin\/)?(ip|sysctl) [-A-Za-z0-9_.:%\/= ]+$/) {
+        print
       } else print key " = <geschwaerzt>"
     }' "$1"
 }

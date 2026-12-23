@@ -2,7 +2,7 @@ services:
     stayrtr:
         container_name: dn42rpki
         ports:
-            - 8282:8282
+            - "127.0.0.1:8282:8282"
         restart: always
         image: rpki/stayrtr
         #network_mode: "host"
