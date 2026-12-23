@@ -36,6 +36,8 @@ Neue Tunnel müssen dort in `PEERS` und `TUNNELS` ergänzt werden.
 
 - `g-load` und `lare` neu angelegt. Bei `g-load` hat sich der Port der Gegenseite geändert.
 - `sidereal` ist neu dazugekommen.
+- `iEdon` neu angelegt: neuer Endpoint `de-fra.dn42.iedon.net:40581`, eine BGP-Session über
+  Link-Local statt zwei getrennter.
 
 ## 6. Debian 13
 
