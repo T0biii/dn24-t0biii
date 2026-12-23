@@ -1,8 +1,8 @@
-# Vorgeschlagene Änderungen
+# Änderungen
 
-Die Dateien unter `configs/` enthalten diese Korrekturen bereits. Auf dem Server
-müssen sie von Hand eingespielt werden. Den Originalstand von BIRD zeigt der Commit
-„BIRD-Config vom Server übernehmen“.
+Alle Punkte sind seit dem 23.12.2026 auf dem Server aktiv, die Dateien unter `configs/`
+entsprechen diesem Stand. Den Originalstand von BIRD zeigt der Commit „BIRD-Config vom
+Server übernehmen“, ein Backup liegt auf dem Server in `/root/dn42-backup-20261223`.
 
 ## 1. BIRD-Filter
 
@@ -30,27 +30,20 @@ Der Port wird nur noch auf `127.0.0.1` veröffentlicht. BIRD verbindet sich ohne
 `configs/nftables/dn42.nft` legt eine eigene Tabelle neben den Docker-Regeln an und
 wird über `configs/systemd/dn42-firewall.service` geladen. `nftables.service` bleibt
 aus, weil die Standarddatei mit `flush ruleset` die Docker-Regeln löschen würde.
-Die Syntax ist geprüft, die Wirkung auf dem Server noch nicht.
+Neue Tunnel müssen dort in `PEERS` und `TUNNELS` ergänzt werden.
 
-## Einspielen
+## 5. Peers
 
-Als root im Repo-Verzeichnis:
+- `g-load` und `lare` neu angelegt. Bei `g-load` hat sich der Port der Gegenseite geändert.
+- `sidereal` ist neu dazugekommen.
+
+## Zurücknehmen
+
+Als root:
 
 ```sh
-cp -a /etc/bird /root/bird.bak
-cp configs/bird/community_filters.conf configs/bird/bird.conf /etc/bird/
-cp configs/bird/peers/*.conf /etc/bird/peers/
+systemctl disable --now dn42-firewall
+cp -a /root/dn42-backup-20261223/bird/. /etc/bird/
+rm -f /etc/bird/peers/sidereal.conf
 bird -p && birdc configure
-
-cp /opt/docker-rpki/compose.yml /root/docker-rpki-compose.yml.bak
-cp configs/docker-rpki/compose.yml /opt/docker-rpki/compose.yml
-(cd /opt/docker-rpki && docker compose up -d)
-
-cp configs/nftables/dn42.nft /etc/nftables-dn42.nft
-cp configs/systemd/dn42-firewall.service /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now dn42-firewall
 ```
-
-Zurück: `systemctl disable --now dn42-firewall`, `/root/bird.bak` nach `/etc/bird`
-kopieren und `birdc configure` ausführen.

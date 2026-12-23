@@ -12,6 +12,9 @@ Stand: 23.12.2026.
 | Tunnel | WireGuard (`wireguard-tools`), Configs in `/etc/wireguard` |
 | ROA / RPKI | StayRTR als Docker-Container, Compose-Datei in `/opt/docker-rpki` |
 | Netzwerk | systemd-networkd, Uplink `enp5s0` per DHCP und Router Advertisement |
+| Zeit | chrony |
+| Updates | unattended-upgrades |
+| Firewall | nftables-Tabelle `inet dn42`, Dienst `dn42-firewall` |
 | DNS | systemd-resolved mit den Resolvern aus DHCP, keine `.dn42`-Auflösung |
 
 ## Zusammenspiel
@@ -46,13 +49,18 @@ Die Werte stehen auf dem Server in `/etc/sysctl.conf`, im Repo in
 
 ## Peers
 
-| Interface | ASN | BGP-Session | WireGuard-Port |
-|---|---|---|---|
-| `g-load` | 4242423914 | Link-Local, IPv4 und IPv6 in einer Session | 42196 |
-| `iEdon` | 4242422189 | zwei Sessions, IPv4 und IPv6 getrennt | 42194 |
-| `lare` | 4242423035 | Link-Local, IPv4 und IPv6 in einer Session | 42195 |
-| `sunnet` | 4242423088 | Link-Local, IPv4 und IPv6 in einer Session | 42197 |
-| `vm-home` | keine | eigener Tunnel ohne BGP | 42101 |
+| Interface | Betreiber / Standort | ASN | Port hier | Status |
+|---|---|---|---|---|
+| `g-load` | [Kioubit](https://dn42.g-load.eu), de2 | 4242423914 | 42196 | aktiv |
+| `lare` | [LARE](https://dn42.lare.cc/autopeer), de01 Frankfurt | 4242423035 | 42195 | aktiv |
+| `sidereal` | [sidereal](https://dn42.sidereal.ca), fsn1 Falkenstein | 4242422016 | 42198 | aktiv |
+| `iEdon` | [iEdon](https://iedon.net), Frankfurt | 4242422189 | 42194 | Peering dort gelöscht |
+| `sunnet` | [SUNNET](https://peer.dn42.6700.cc), Frankfurt | 4242423088 | 42197 | keine Antwort |
+| `vm-home` | eigener Tunnel, kein BGP | – | 42101 | wartet auf Gegenseite |
+
+Die aktiven Peers nutzen je eine BGP-Session über Link-Local-Adressen für IPv4 und
+IPv6 (Multiprotocol mit Extended Next Hop). Die eigene Link-Local-Adresse ist auf
+diesen Tunneln `fe80::e0ef:e7e3`.
 
 Dazu kommt eine Multihop-Session zum
 [Route Collector](https://wiki.dn42.dev/services/Route-Collector) (AS4242422602).

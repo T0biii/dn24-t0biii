@@ -32,12 +32,18 @@ Nach jedem Reboot die Prüfbefehle oben einmal durchgehen.
 
 ## Neuer Peer
 
-1. `/etc/wireguard/<name>.conf` anlegen, Rechte `600`. `Table = off` muss gesetzt
-   sein, damit WireGuard keine eigenen Routen setzt
-   ([dn42-Wiki](https://wiki.dn42.dev/howto/wireguard)).
-2. `systemctl enable --now wg-quick@<name>` und Handshake prüfen.
-3. BGP-Session in BIRD ergänzen, mit `bird -p` prüfen, mit `birdc configure` laden.
-4. `birdc show protocols all <session>` ansehen.
+1. `/etc/wireguard/<name>.conf` nach
+   [Vorlage](../configs/wireguard/peer.conf.example) anlegen, Rechte `600`, eigener
+   `ListenPort` (nächster freier: 42199). `Table = off` muss gesetzt sein, damit
+   WireGuard keine eigenen Routen setzt ([dn42-Wiki](https://wiki.dn42.dev/howto/wireguard)).
+2. `<name>` in `/etc/nftables-dn42.nft` bei `PEERS` und `TUNNELS` ergänzen, dann
+   `systemctl restart dn42-firewall`.
+3. `systemctl enable --now wg-quick@<name>` und Handshake prüfen.
+4. `/etc/bird/peers/<name>.conf` nach dem Muster von
+   [sidereal.conf](../configs/bird/peers/sidereal.conf) anlegen. Für IPv6 die
+   `_v6`-Filter verwenden. Mit `bird -p` prüfen, mit `birdc configure` laden.
+5. `birdc show protocols all <name>` ansehen.
+6. Dateien ohne Schlüssel ins Repo übernehmen.
 
 ## ROA-Daten
 

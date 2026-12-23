@@ -4,8 +4,8 @@
 # Neue Tunnel in PEERS ergänzen.
 
 define WAN = "enp5s0"
-define PEERS = { "g-load", "iEdon", "lare", "sunnet" }
-define TUNNELS = { "g-load", "iEdon", "lare", "sunnet", "vm-home" }
+define PEERS = { "g-load", "iEdon", "lare", "sunnet", "sidereal" }
+define TUNNELS = { "g-load", "iEdon", "lare", "sunnet", "sidereal", "vm-home" }
 
 table inet dn42
 delete table inet dn42
