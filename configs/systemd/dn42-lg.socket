@@ -1,0 +1,10 @@
+[Unit]
+Description=dn42 looking glass socket
+Before=docker.service
+
+[Socket]
+ListenStream=/run/dn42-lg/lg.sock
+SocketMode=0666
+
+[Install]
+WantedBy=sockets.target
