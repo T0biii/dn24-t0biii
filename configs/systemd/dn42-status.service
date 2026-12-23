@@ -1,0 +1,24 @@
+[Unit]
+Description=Collect dn42 status for the status page
+After=bird.service
+
+[Service]
+Type=oneshot
+# bird darf den BIRD-Socket lesen, NET_ADMIN braucht "wg show"
+User=bird
+Group=bird
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+StateDirectory=dn42-status
+UMask=0022
+ExecStart=/usr/bin/python3 -I /opt/docker-status/collect.py /opt/docker-status/peers.json /var/lib/dn42-status
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+TimeoutStartSec=45

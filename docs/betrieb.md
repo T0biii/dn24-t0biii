@@ -43,7 +43,8 @@ Nach jedem Reboot die Prüfbefehle oben einmal durchgehen.
    [sidereal.conf](../configs/bird/peers/sidereal.conf) anlegen. Für IPv6 die
    `_v6`-Filter verwenden. Mit `bird -p` prüfen, mit `birdc configure` laden.
 5. `birdc show protocols all <name>` ansehen.
-6. Dateien ohne Schlüssel ins Repo übernehmen.
+6. Peer in `/opt/docker-status/peers.json` ergänzen ([Statusseite](statusseite.md)).
+7. Dateien ohne Schlüssel ins Repo übernehmen.
 
 ## ROA-Daten
 

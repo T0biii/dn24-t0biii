@@ -7,3 +7,4 @@
 *snapshot*.txt
 wg*.conf
 /configs/wireguard/*.conf
+tunnel-token

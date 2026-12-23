@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>dn42-Status</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>dn42-Status</h1>
+    <p id="who" class="muted"></p>
+  </header>
+  <section id="banner" class="banner none" role="status">
+    <span class="icon" aria-hidden="true">…</span>
+    <div><strong id="headline">Lade Daten</strong><p id="updated" class="muted"></p></div>
+  </section>
+  <section id="tiles" class="tiles" aria-label="Kennzahlen"></section>
+  <section>
+    <h2>Peers</h2>
+    <div id="active"></div>
+  </section>
+  <section id="othersec" hidden>
+    <h2>Weitere Verbindungen</h2>
+    <p class="muted">Zählen nicht für den Gesamtstatus.</p>
+    <div id="others"></div>
+  </section>
+  <p class="legend muted">
+    <span><i class="key good"></i>verbunden</span>
+    <span><i class="key warning"></i>teilweise</span>
+    <span><i class="key critical"></i>getrennt</span>
+    <span><i class="key none"></i>keine Daten</span>
+  </p>
+</main>
+<noscript>Diese Seite braucht JavaScript. Die Rohdaten liegen unter /status.json.</noscript>
+</body>
+</html>
