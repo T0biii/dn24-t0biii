@@ -1,0 +1,56 @@
+services:
+    status:
+        container_name: dn42status
+        image: nginxinc/nginx-unprivileged:stable-alpine-slim
+        restart: always
+        # Nur lokal auf dem Server. Nach außen geht es über den Tunnel unten.
+        ports:
+            - "127.0.0.1:8090:8080"
+        volumes:
+            - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+            - ./site:/srv/site:ro
+            - /var/lib/dn42-status/public:/srv/data:ro
+        read_only: true
+        tmpfs:
+            - /tmp
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        mem_limit: 64m
+        logging:
+            options:
+                max-size: "1m"
+                max-file: "2"
+
+    tunnel:
+        container_name: dn42status-tunnel
+        image: cloudflare/cloudflared:latest
+        restart: always
+        command: tunnel --no-autoupdate run --token-file /run/secrets/tunnel-token
+        secrets:
+            - tunnel-token
+        depends_on:
+            - status
+        read_only: true
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        mem_limit: 128m
+        logging:
+            options:
+                max-size: "1m"
+                max-file: "2"
+
+# Liegt nur auf dem Server, siehe docs/statusseite.md
+secrets:
+    tunnel-token:
+        file: ./tunnel-token
+
+# Festes Netz: Docker würde sonst 172.20.0.0/16 nehmen, das gehört zum dn42.
+networks:
+    default:
+        ipam:
+            config:
+                - subnet: 192.168.90.0/28
