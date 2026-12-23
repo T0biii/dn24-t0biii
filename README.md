@@ -6,7 +6,8 @@ Dokumentation, Configs und Hilfsskripte für den dn42-Router `t0biii-dn42-01`.
 |---|---|
 | [docs/setup.md](docs/setup.md) | Aufbau des Routers, Stand der Erfassung |
 | [docs/betrieb.md](docs/betrieb.md) | Prüfbefehle, neuer Peer, Reboot |
-| [configs/](configs) | Configs mit vorgeschlagenen Korrekturen, siehe [docs/aenderungen.md](docs/aenderungen.md) |
+| [docs/aenderungen.md](docs/aenderungen.md) | Was am 23.12.2026 geändert wurde |
+| [configs/](configs) | Configs vom Server ohne Secrets |
 | [scripts/dn42-snapshot.sh](scripts/dn42-snapshot.sh) | Zustand auslesen, Secrets geschwärzt |
 
 ## Keine Secrets

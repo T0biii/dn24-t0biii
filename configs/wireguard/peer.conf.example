@@ -3,8 +3,9 @@
 PrivateKey = <PRIVATE_KEY>
 ListenPort = <PORT>
 Table = off
-PostUp = ip addr add <EIGENE_LINK_LOCAL>/64 dev %i
-PostUp = ip addr add 172.22.124.17/32 dev %i
+MTU = 1420
+PostUp = ip address add dev %i fe80::e0ef:e7e3/128 peer <PEER_LINK_LOCAL>
+PostUp = sysctl -w net.ipv6.conf.%i.autoconf=0
 
 [Peer]
 PublicKey = <PEER_PUBLIC_KEY>
