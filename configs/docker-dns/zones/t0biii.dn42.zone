@@ -1,14 +1,21 @@
 $TTL 3600
 @	IN SOA	ns1.t0biii.dn42. hostmaster.t0biii.dn42. (
-		2026122401 ; Seriennummer JJJJMMTTnn, bei jeder Änderung erhöhen
+		2026122402 ; Seriennummer JJJJMMTTnn, bei jeder Änderung erhöhen
 		14400 3600 1209600 900 )
 	IN NS	ns1.t0biii.dn42.
+	IN NS	ns2.t0biii.dn42.
 
 ; Steht so auch in der Registry, nur zusammen mit ihr ändern
 ns1	IN AAAA	fd5d:e0ef:e7e3::53
 
+; Zweiter Nameserver in Wien, holt die Zonen von ns1
+ns2	IN AAAA	fd5d:e0ef:e7e3::54
+
 router	IN A	172.22.124.17
 	IN AAAA	fd5d:e0ef:e7e3::1
+
+router2	IN A	172.22.124.30
+	IN AAAA	fd5d:e0ef:e7e3::30
 
 status	IN A	172.22.124.19
 	IN AAAA	fd5d:e0ef:e7e3::80
