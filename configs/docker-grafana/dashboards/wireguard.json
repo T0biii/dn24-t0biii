@@ -696,7 +696,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "time()-dn42_wireguard_handshake_seconds{interface!=\"handy\"}",
+          "expr": "time()-dn42_wireguard_handshake_seconds{interface!~\"handy|pc\"}",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true

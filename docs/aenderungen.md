@@ -62,13 +62,17 @@ BIRD meldet beim Prüfen `Inferring function … return type`. Das ist nur ein H
 
 Am 24.12.2026 neu: DNS-Server für `t0biii.dn42` und die eigenen Netze, dazu die Statusseite
 unter `status.t0biii.dn42` mit HTTPS und ein Zugang fürs Handy mit eigenem Resolver.
-Einzelheiten in [dns.md](dns.md), [statusseite.md](statusseite.md) und [handy.md](handy.md).
+Einzelheiten in [dns.md](dns.md), [statusseite.md](statusseite.md) und [geraete.md](geraete.md).
 
 ## 8. Grafana
 
-Am 24.12.2026 neu: Grafana mit Verlauf über 90 Tage, nur über den Tunnel `handy` erreichbar.
+Am 24.12.2026 neu: Grafana mit Verlauf über 90 Tage, nur von eigenen Geräten erreichbar.
 Der eigene Resolver zählt dafür Anfragen, speichert aber keine Namen.
 Einzelheiten in [grafana.md](grafana.md).
+
+## 9. Tunnel für den PC
+
+Am 24.12.2026 neu: Tunnel `pc` mit Zugriff wie beim Handy, siehe [geraete.md](geraete.md).
 
 ## Zurücknehmen
 

@@ -16,7 +16,7 @@ Stand: 23.12.2026.
 | Updates | unattended-upgrades |
 | Firewall | nftables-Tabelle `inet dn42`, Dienst `dn42-firewall` |
 | Eigene Zonen | NSD als Docker-Container, siehe [dns.md](dns.md) |
-| Resolver für eigene Geräte | Unbound als Docker-Container, siehe [handy.md](handy.md#resolver) |
+| Resolver für eigene Geräte | Unbound als Docker-Container, siehe [geraete.md](geraete.md#resolver) |
 | DNS | systemd-resolved mit den Resolvern aus DHCP, keine `.dn42`-Auflösung |
 
 ## Zusammenspiel
