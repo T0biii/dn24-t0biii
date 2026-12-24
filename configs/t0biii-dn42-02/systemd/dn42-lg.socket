@@ -1,0 +1,13 @@
+[Unit]
+Description=dn42 looking glass socket, only for router 1
+
+[Socket]
+ListenStream=172.22.124.30:9101
+# Beim Booten kann die Adresse noch fehlen
+FreeBind=yes
+# Zusätzlich zur Firewall: nur Router 1 darf verbinden
+IPAddressDeny=any
+IPAddressAllow=172.22.124.17
+
+[Install]
+WantedBy=sockets.target
