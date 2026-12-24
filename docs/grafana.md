@@ -16,6 +16,14 @@ Benutzer `admin`, das Startpasswort steht auf dem Server in `/root/grafana-admin
 
 Bei BIRD, WireGuard und Server oben den Router auswählen.
 
+| Name in Grafana | Hostname |
+|---|---|
+| `router-muc-1` | `t0biii-dn42-01` |
+| `router-vie-1` | `t0biii-dn42-02` |
+
+Die Messwerte tragen weiter die Hostnamen und die Namen aus `peers.json` („Router 1“,
+„Router Wien“). Umbenannt wird nur in den Dashboards, so bleibt der Verlauf zusammen.
+
 ## Aufbau
 
 ```

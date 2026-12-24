@@ -35,7 +35,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "Router 1",
+      "title": "router-muc-1",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -345,7 +345,7 @@
     },
     {
       "type": "row",
-      "title": "Router Wien",
+      "title": "router-vie-1",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -669,7 +669,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_session_up{instance=\"t0biii-dn42-01\",type=\"BGP\"}",
+          "expr": "label_replace(label_replace(dn42_session_up{instance=\"t0biii-dn42-01\",type=\"BGP\"}, \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true
@@ -680,8 +680,8 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_session_up{instance=\"t0biii-dn42-02\",type=\"BGP\"}",
-          "legendFormat": "Wien: {{peer}}",
+          "expr": "label_replace(label_replace(dn42_session_up{instance=\"t0biii-dn42-02\",type=\"BGP\"}, \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
+          "legendFormat": "vie-1: {{peer}}",
           "instant": false,
           "range": true
         }
@@ -754,7 +754,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Verkehr über alle Tunnel, Router 1",
+      "title": "Verkehr über alle Tunnel, router-muc-1",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -862,7 +862,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Verkehr über alle Tunnel, Router Wien",
+      "title": "Verkehr über alle Tunnel, router-vie-1",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -983,7 +983,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_peer_latency_seconds{instance=\"t0biii-dn42-01\"}",
+          "expr": "label_replace(label_replace(dn42_peer_latency_seconds{instance=\"t0biii-dn42-01\"}, \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true
@@ -994,8 +994,8 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_peer_latency_seconds{instance=\"t0biii-dn42-02\"}",
-          "legendFormat": "Wien: {{peer}}",
+          "expr": "label_replace(label_replace(dn42_peer_latency_seconds{instance=\"t0biii-dn42-02\"}, \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
+          "legendFormat": "vie-1: {{peer}}",
           "instant": false,
           "range": true
         }
@@ -1024,7 +1024,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router 1"
+              "options": "router-muc-1"
             },
             "properties": [
               {
@@ -1039,7 +1039,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router Wien"
+              "options": "router-vie-1"
             },
             "properties": [
               {
@@ -1257,7 +1257,7 @@
             "uid": "metrics"
           },
           "expr": "dn42_table_networks{instance=\"t0biii-dn42-01\",table=\"master4\"}",
-          "legendFormat": "Router 1 IPv4",
+          "legendFormat": "router-muc-1 IPv4",
           "instant": false,
           "range": true
         },
@@ -1268,7 +1268,7 @@
             "uid": "metrics"
           },
           "expr": "dn42_table_networks{instance=\"t0biii-dn42-02\",table=\"master4\"}",
-          "legendFormat": "Wien IPv4",
+          "legendFormat": "router-vie-1 IPv4",
           "instant": false,
           "range": true
         },
@@ -1279,7 +1279,7 @@
             "uid": "metrics"
           },
           "expr": "dn42_table_networks{instance=\"t0biii-dn42-01\",table=\"master6\"}",
-          "legendFormat": "Router 1 IPv6",
+          "legendFormat": "router-muc-1 IPv6",
           "instant": false,
           "range": true
         },
@@ -1290,7 +1290,7 @@
             "uid": "metrics"
           },
           "expr": "dn42_table_networks{instance=\"t0biii-dn42-02\",table=\"master6\"}",
-          "legendFormat": "Wien IPv6",
+          "legendFormat": "router-vie-1 IPv6",
           "instant": false,
           "range": true
         }
@@ -1318,7 +1318,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router 1 IPv4"
+              "options": "router-muc-1 IPv4"
             },
             "properties": [
               {
@@ -1333,7 +1333,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Wien IPv4"
+              "options": "router-vie-1 IPv4"
             },
             "properties": [
               {
@@ -1348,7 +1348,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router 1 IPv6"
+              "options": "router-muc-1 IPv6"
             },
             "properties": [
               {
@@ -1363,7 +1363,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Wien IPv6"
+              "options": "router-vie-1 IPv6"
             },
             "properties": [
               {

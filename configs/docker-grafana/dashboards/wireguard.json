@@ -20,19 +20,19 @@
         "name": "router",
         "label": "Router",
         "type": "custom",
-        "query": "Router 1 : t0biii-dn42-01,Router Wien : t0biii-dn42-02",
+        "query": "router-muc-1 : t0biii-dn42-01,router-vie-1 : t0biii-dn42-02",
         "current": {
-          "text": "Router 1",
+          "text": "router-muc-1",
           "value": "t0biii-dn42-01"
         },
         "options": [
           {
-            "text": "Router 1",
+            "text": "router-muc-1",
             "value": "t0biii-dn42-01",
             "selected": true
           },
           {
-            "text": "Router Wien",
+            "text": "router-vie-1",
             "value": "t0biii-dn42-02",
             "selected": false
           }
@@ -71,7 +71,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "max by (peer) (time()-dn42_wireguard_handshake_seconds{instance=\"$router\"})",
+          "expr": "label_replace(label_replace(max by (peer) (time()-dn42_wireguard_handshake_seconds{instance=\"$router\"}), \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -83,7 +83,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (increase(dn42_wireguard_receive_bytes_total{instance=\"$router\"}[$__range]))",
+          "expr": "label_replace(label_replace(sum by (peer) (increase(dn42_wireguard_receive_bytes_total{instance=\"$router\"}[$__range])), \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -95,7 +95,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (increase(dn42_wireguard_transmit_bytes_total{instance=\"$router\"}[$__range]))",
+          "expr": "label_replace(label_replace(sum by (peer) (increase(dn42_wireguard_transmit_bytes_total{instance=\"$router\"}[$__range])), \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -107,7 +107,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (dn42_wireguard_receive_bytes_total{instance=\"$router\"})",
+          "expr": "label_replace(label_replace(sum by (peer) (dn42_wireguard_receive_bytes_total{instance=\"$router\"}), \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -119,7 +119,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (dn42_wireguard_transmit_bytes_total{instance=\"$router\"})",
+          "expr": "label_replace(label_replace(sum by (peer) (dn42_wireguard_transmit_bytes_total{instance=\"$router\"}), \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -285,7 +285,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (rate(dn42_wireguard_receive_bytes_total{instance=\"$router\"}[$__rate_interval]))*8",
+          "expr": "label_replace(label_replace(sum by (peer) (rate(dn42_wireguard_receive_bytes_total{instance=\"$router\"}[$__rate_interval]))*8, \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true
@@ -315,7 +315,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router 1"
+              "options": "router-muc-1"
             },
             "properties": [
               {
@@ -330,7 +330,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router Wien"
+              "options": "router-vie-1"
             },
             "properties": [
               {
@@ -547,7 +547,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (rate(dn42_wireguard_transmit_bytes_total{instance=\"$router\"}[$__rate_interval]))*8",
+          "expr": "label_replace(label_replace(sum by (peer) (rate(dn42_wireguard_transmit_bytes_total{instance=\"$router\"}[$__rate_interval]))*8, \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true
@@ -577,7 +577,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router 1"
+              "options": "router-muc-1"
             },
             "properties": [
               {
@@ -592,7 +592,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router Wien"
+              "options": "router-vie-1"
             },
             "properties": [
               {
@@ -809,7 +809,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "time()-dn42_wireguard_handshake_seconds{instance=\"$router\",interface!~\"handy|pc\"}",
+          "expr": "label_replace(label_replace(time()-dn42_wireguard_handshake_seconds{instance=\"$router\",interface!~\"handy|pc\"}, \"peer\", \"router-muc-1\", \"peer\", \"Router 1\"), \"peer\", \"router-vie-1\", \"peer\", \"Router Wien\")",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true
@@ -839,7 +839,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router 1"
+              "options": "router-muc-1"
             },
             "properties": [
               {
@@ -854,7 +854,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Router Wien"
+              "options": "router-vie-1"
             },
             "properties": [
               {
