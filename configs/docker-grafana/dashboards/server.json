@@ -150,8 +150,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0aac23",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#0aac23",
+                "value": 0
               },
               {
                 "color": "#d28e05",
@@ -221,8 +225,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0aac23",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#0aac23",
+                "value": 0
               },
               {
                 "color": "#d28e05",
@@ -1243,8 +1251,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#0aac23",
+                      "color": "#8a8a8a",
                       "value": null
+                    },
+                    {
+                      "color": "#0aac23",
+                      "value": 0
                     },
                     {
                       "color": "#d28e05",

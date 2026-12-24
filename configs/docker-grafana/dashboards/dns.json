@@ -77,8 +77,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#eb6263",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
               },
               {
                 "color": "#0aac23",
@@ -157,8 +161,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#eb6263",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
               },
               {
                 "color": "#0aac23",
@@ -787,8 +795,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#eb6263",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
               },
               {
                 "color": "#0aac23",
@@ -867,8 +879,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#eb6263",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
               },
               {
                 "color": "#0aac23",
@@ -1426,8 +1442,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#eb6263",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
               },
               {
                 "color": "#0aac23",
