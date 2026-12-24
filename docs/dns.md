@@ -1,7 +1,7 @@
 # DNS für t0biii.dn42
 
 Der Router beantwortet DNS-Anfragen für die eigene Domain und die beiden eigenen Netze.
-In der Registry steht dafür `ns1.t0biii.dn42` mit `fd5d:e0ef:e7e3::53`.
+Der Name dafür ist `ns1.t0biii.dn42` mit `172.22.124.24` und `fd5d:e0ef:e7e3::53`.
 
 | Zone | Datei in `zones/` |
 |---|---|
@@ -11,7 +11,7 @@ In der Registry steht dafür `ns1.t0biii.dn42` mit `fd5d:e0ef:e7e3::53`.
 
 | Name | Adressen |
 |---|---|
-| `ns1.t0biii.dn42` | `fd5d:e0ef:e7e3::53` |
+| `ns1.t0biii.dn42` | `172.22.124.24`, `fd5d:e0ef:e7e3::53` |
 | `ns2.t0biii.dn42` | `fd5d:e0ef:e7e3::54` ([Wien](router-wien.md#dns)) |
 | `router2.t0biii.dn42` | `172.22.124.30`, `fd5d:e0ef:e7e3::30` (Wien) |
 | `router.t0biii.dn42` | `172.22.124.17`, `fd5d:e0ef:e7e3::1` |
@@ -85,6 +85,7 @@ cd /opt/docker-dns && docker compose build --no-cache && docker compose up -d
 
 ```sh
 dig @fd5d:e0ef:e7e3::53 t0biii.dn42 SOA
+dig @172.22.124.24 t0biii.dn42 SOA
 dig @172.20.0.53 status.t0biii.dn42 AAAA
 dig @172.20.0.53 -x 172.22.124.17
 ```

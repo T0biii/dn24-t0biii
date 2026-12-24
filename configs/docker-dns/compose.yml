@@ -6,10 +6,12 @@ services:
             pull: true
         image: dn42-nsd
         restart: always
-        # Nur auf der Adresse, die für ns1.t0biii.dn42 in der Registry steht
+        # Nur auf den Adressen, die für ns1.t0biii.dn42 in der Registry stehen
         ports:
             - "[fd5d:e0ef:e7e3::53]:53:5353/udp"
             - "[fd5d:e0ef:e7e3::53]:53:5353/tcp"
+            - "172.22.124.24:53:5353/udp"
+            - "172.22.124.24:53:5353/tcp"
         volumes:
             - ./nsd.conf:/etc/nsd/nsd.conf:ro
             - ./zones:/etc/nsd/zones:ro

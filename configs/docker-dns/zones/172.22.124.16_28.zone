@@ -1,10 +1,11 @@
 $TTL 3600
 @	IN SOA	ns1.t0biii.dn42. hostmaster.t0biii.dn42. (
-		2026122402 ; Seriennummer JJJJMMTTnn, bei jeder Änderung erhöhen
+		2026122403 ; Seriennummer JJJJMMTTnn, bei jeder Änderung erhöhen
 		14400 3600 1209600 900 )
 	IN NS	ns1.t0biii.dn42.
 	IN NS	ns2.t0biii.dn42.
 
 17	IN PTR	router.t0biii.dn42.
 19	IN PTR	status.t0biii.dn42.
+24	IN PTR	ns1.t0biii.dn42.
 30	IN PTR	router2.t0biii.dn42.
