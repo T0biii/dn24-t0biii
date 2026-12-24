@@ -56,7 +56,6 @@ Die Werte stehen auf dem Server in `/etc/sysctl.d/90-dn42.conf`, im Repo in
 | `sidereal` | [sidereal](https://dn42.sidereal.ca), fsn1 Falkenstein | 4242422016 | 42198 | aktiv |
 | `natlan` | [NATLAN](https://natlan.io), gra1 Gravelines | 4242420028 | 42199 | aktiv |
 | `iEdon` | [iEdon](https://iedon.net), Frankfurt | 4242422189 | 42194 | aktiv |
-| `sunnet` | [SUNNET](https://peer.dn42.6700.cc), Frankfurt | 4242423088 | 42197 | keine Antwort |
 | `vm-home` | eigener Tunnel, kein BGP | – | 42101 | wartet auf Gegenseite |
 
 Die aktiven Peers nutzen je eine BGP-Session über Link-Local-Adressen für IPv4 und

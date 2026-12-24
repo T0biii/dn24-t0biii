@@ -36,6 +36,7 @@ Neue Tunnel müssen dort in `PEERS` und `TUNNELS` ergänzt werden.
 
 - `g-load` und `lare` neu angelegt. Bei `g-load` hat sich der Port der Gegenseite geändert.
 - `sidereal` und `natlan` sind neu dazugekommen.
+- `sunnet` (AS4242423088) am 24.12.2026 entfernt, die Gegenseite antwortete nicht mehr.
 - `iEdon` neu angelegt: neuer Endpoint `de-fra.dn42.iedon.net:40581`, eine BGP-Session über
   Link-Local statt zwei getrennter.
 
