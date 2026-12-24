@@ -13,7 +13,10 @@
       {"name": "3.e.7.e.f.e.0.e.d.5.d.f.ip6.arpa", "file": "/var/lib/nsd/fd5d-e0ef-e7e3.zone"}
     ]
   },
-  "peers": [],
+  "peers": [
+    {"name": "iEdon Nürnberg", "location": "Nürnberg", "asn": 4242422189, "protocols": ["iedon_nue"], "interface": "iedon-nue", "expected": true},
+    {"name": "RoutedBits Mailand", "location": "Mailand", "asn": 4242420207, "protocols": ["routedbits_mil"], "interface": "routedbits-mil", "expected": true}
+  ],
   "internal": [
     {"name": "Router 1", "protocols": ["ibgp_dn42_01"], "interface": "dn42-01"}
   ]
