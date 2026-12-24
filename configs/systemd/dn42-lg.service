@@ -3,7 +3,7 @@ Description=dn42 looking glass backend
 After=bird.service
 
 [Service]
-ExecStart=/usr/bin/python3 -I /opt/docker-status/lg.py
+ExecStart=/usr/bin/python3 -I /opt/docker-status/lg.py router-muc-1 router-vie-1=http://172.22.124.30:9101
 DynamicUser=yes
 # für den BIRD-Socket, lg.py nutzt nur "birdc -r" (nur lesen)
 SupplementaryGroups=bird

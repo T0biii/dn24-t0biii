@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 """Looking Glass für die Statusseite.
 
-Nimmt über einen Unix-Socket (dn42-lg.socket) Anfragen vom Webcontainer an und
-kennt genau drei Abfragen: route, ping und trace. Das Ziel muss eine gültige IP
-oder ein Präfix sein und geht nie durch eine Shell. ping und trace laufen nur zu
-fremden dn42-Adressen, für die BIRD eine Route hat.
+Nimmt über dn42-lg.socket Anfragen an und kennt genau drei Abfragen: route, ping
+und trace. Das Ziel muss eine gültige IP oder ein Präfix sein und geht nie durch
+eine Shell. ping und trace laufen nur zu fremden dn42-Adressen, für die BIRD eine
+Route hat.
+
+Aufruf: lg.py eigener-name [anderer-router=http://adresse:port ...]
+Anfragen für einen anderen Router prüft diese Instanz zuerst selbst und gibt sie dann
+an lg.py dort weiter. Das Limit pro Besucher setzt nginx auf Router 1 für alle Router.
 """
 import ipaddress
 import json
 import re
 import socket
 import subprocess
+import sys
 import threading
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 DN42 = [ipaddress.ip_network(n) for n in ("172.20.0.0/14", "172.31.0.0/16", "10.0.0.0/8", "fd00::/8")]
 # Ohne 10.0.0.0/8, weil dort auch Netze des Hosters liegen können
@@ -22,6 +29,8 @@ PROBE = [ipaddress.ip_network(n) for n in ("172.20.0.0/14", "172.31.0.0/16", "fd
 OWN = [ipaddress.ip_network(n) for n in ("172.22.124.16/28", "fd5d:e0ef:e7e3::/48")]
 MAX_OUTPUT = 20000
 SLOTS = threading.BoundedSemaphore(3)
+NAME = sys.argv[1] if len(sys.argv) > 1 else ""
+REMOTES = dict(arg.split("=", 1) for arg in sys.argv[2:])
 
 
 class Refused(Exception):
@@ -40,6 +49,9 @@ def run(cmd, timeout):
                              text=True, errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         raise Refused(504, "Die Abfrage hat zu lange gedauert.") from None
+    except OSError as err:
+        print(f"{cmd[0]}: {err}", file=sys.stderr)
+        raise Refused(500, "Die Abfrage ist auf diesem Router nicht möglich.") from None
     return res.stdout[:MAX_OUTPUT]
 
 
@@ -81,6 +93,26 @@ def query(kind, raw):
     return run(["/usr/bin/traceroute", "-n", "-I", "-q", "1", "-w", "1", "-m", "20", addr], 25)
 
 
+def forward(router, kind, raw):
+    """Abfrage auf einem anderen eigenen Router ausführen lassen."""
+    parse_target(kind, raw)
+    url = f"{REMOTES[router]}/?{urlencode({'type': kind, 'target': raw, 'router': router})}"
+    try:
+        try:
+            res = urllib.request.urlopen(url, timeout=36)
+        except urllib.error.HTTPError as err:  # abgelehnte Abfrage, der Grund steht in der Antwort
+            res = err
+        with res:
+            status, body = res.status, json.loads(res.read(200_000))
+        if status == 200:
+            return str(body["output"])[:MAX_OUTPUT]
+        reason = str(body["error"])
+    except (OSError, ValueError, KeyError, TypeError) as err:
+        print(f"{router}: {err!r}", file=sys.stderr)
+        raise Refused(502, f"{router} ist gerade nicht erreichbar.") from None
+    raise Refused(status, reason)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "lg"
     sys_version = ""
@@ -89,13 +121,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         params = parse_qs(urlsplit(self.path).query)
         kind, target = (params.get(k, [""])[0].strip() for k in ("type", "target"))
+        router = params.get("router", [NAME])[0]
         try:
             if kind not in ("route", "ping", "trace"):
                 raise Refused(400, "Unbekannte Abfrage.")
+            if router != NAME and router not in REMOTES:
+                raise Refused(400, "Unbekannter Router.")
             if not SLOTS.acquire(blocking=False):
                 raise Refused(503, "Gerade laufen zu viele Abfragen. Bitte gleich noch einmal versuchen.")
             try:
-                status, body = 200, {"output": query(kind, target)}
+                status, body = 200, {"output": query(kind, target) if router == NAME else forward(router, kind, target)}
             finally:
                 SLOTS.release()
         except Refused as err:

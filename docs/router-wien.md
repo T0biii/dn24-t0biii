@@ -85,6 +85,32 @@ sudo nsd-control zonestatus
 dig @fd5d:e0ef:e7e3::54 t0biii.dn42 SOA
 ```
 
+## Looking Glass
+
+`lg.py` beantwortet Route, Ping und Traceroute für die [Statusseite](statusseite.md#looking-glass).
+Es lauscht auf `172.22.124.30:9101`. Verbinden darf nur Router 1 (`172.22.124.17`), das
+prüfen die Firewall und `dn42-lg.socket` unabhängig voneinander. Die Eingaben prüft `lg.py`
+hier selbst noch einmal, höchstens 3 Abfragen laufen gleichzeitig.
+
+1. In `/etc/nftables-dn42.nft` bei der Regel für `9100` auf `tcp dport { 9100, 9101 } accept`
+   ändern, dann `systemctl restart dn42-firewall`.
+2. Als root im Repo:
+
+   ```sh
+   W=configs/t0biii-dn42-02
+   apt install --no-install-recommends traceroute iputils-ping
+   install -D -m 644 configs/docker-status/lg.py /opt/dn42-lg/lg.py
+   cp $W/systemd/dn42-lg.* /etc/systemd/system/
+   systemctl daemon-reload
+   systemctl enable --now dn42-lg.socket
+   ```
+
+3. Auf Router 1 prüfen:
+   `curl -s "http://172.22.124.30:9101/?type=route&target=172.20.0.53"`. In Wien selbst
+   bleibt derselbe Aufruf ohne Antwort.
+
+Abschalten: `systemctl disable --now dn42-lg.socket dn42-lg.service`.
+
 ## Messwerte für Grafana
 
 Router 1 fragt alle 30 Sekunden `172.22.124.30:9100` durch den Tunnel ab, mit der Adresse

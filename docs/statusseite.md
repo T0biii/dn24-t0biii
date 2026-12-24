@@ -62,7 +62,9 @@ für Grafana unter `172.22.124.30:9100` bereitstellt. Eingestellt ist das in `pe
 
 ## Looking Glass
 
-Fragt nur Router 1 ab.
+Auf der Seite wählt man den Router. Fragen für Wien prüft `lg.py` auf Router 1 zuerst selbst und
+gibt sie dann durch den Tunnel an `lg.py` in Wien weiter, das genauso prüft
+([Einrichtung](router-wien.md#looking-glass)). Die Limits gelten für beide Router zusammen.
 
 | Abfrage | Befehl | Erlaubte Ziele |
 |---|---|---|
