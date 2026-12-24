@@ -61,7 +61,6 @@ Die Werte stehen auf dem Server in `/etc/sysctl.d/90-dn42.conf`, im Repo in
 | `andrew` | [ANDREW-AS](https://peering.butt.dev), London | 4242420504 | 42201 | aktiv |
 | `routedbits` | [RoutedBits](https://dn42.routedbits.com), fra1 Frankfurt | 4242420207 | 42200 | aktiv |
 | `iEdon` | [iEdon](https://iedon.net), Frankfurt | 4242422189 | 42194 | aktiv |
-| `vm-home` | eigener Tunnel, kein BGP | – | 42101 | wartet auf Gegenseite |
 | `dn42-02` | [eigener Router in Wien](router-wien.md), iBGP | 4242422449 | 42202 | aktiv |
 
 Die aktiven Peers nutzen je eine BGP-Session über Link-Local-Adressen für IPv4 und

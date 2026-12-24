@@ -5,7 +5,7 @@
 
 define WAN = "enp5s0"
 define PEERS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew", "dn42-02" }
-define TUNNELS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew", "dn42-02", "vm-home", "handy", "pc" }
+define TUNNELS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew", "dn42-02", "handy", "pc" }
 define SERVICES = { "br-dn42dns", "br-dn42web" }
 define GRAFANA = "br-dn42graf"
 define WIEN = "dn42-02"

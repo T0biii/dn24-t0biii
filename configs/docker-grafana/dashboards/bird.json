@@ -1018,21 +1018,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "vm-home"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#8a8a8a"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "Route Collector"
             },
             "properties": [
@@ -1273,21 +1258,6 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#eb6263"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "vm-home"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#8a8a8a"
                 }
               }
             ]
@@ -1543,21 +1513,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "vm-home"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#8a8a8a"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "Route Collector"
             },
             "properties": [
@@ -1806,21 +1761,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "vm-home"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#8a8a8a"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "Route Collector"
             },
             "properties": [
@@ -2061,21 +2001,6 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#eb6263"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "vm-home"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#8a8a8a"
                 }
               }
             ]

@@ -37,7 +37,7 @@ BIRD, WireGuard oder Docker.
 - **Router:** Hostname, ASN, Router-ID, BIRD-Version, Laufzeit, letztes Laden der Config,
   Speicher, sichtbare AS, ROA-Einträge, Ablauf des Zertifikats von `status.t0biii.dn42`
 
-Nicht sichtbar: Endpoints, Ports, Schlüssel, Datenmengen, die Tunnel `vm-home`, `handy` und `pc`
+Nicht sichtbar: Endpoints, Ports, Schlüssel, Datenmengen, die Tunnel `handy` und `pc`
 und der eigene Resolver. Der Webserver schreibt kein Zugriffslog.
 
 Der Gesamtstatus ist „Eingeschränkt", wenn ein erwarteter Peer, die ROA-Prüfung, der

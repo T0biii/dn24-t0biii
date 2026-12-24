@@ -38,6 +38,8 @@ Neue Tunnel müssen dort in `PEERS` und `TUNNELS` ergänzt werden.
 - `sidereal` und `natlan` sind neu dazugekommen.
 - `sunnet` (AS4242423088) am 24.12.2026 entfernt, die Gegenseite antwortete nicht mehr.
 - `andrew` und `routedbits` am 24.12.2026 neu dazugekommen.
+- `vm-home` (eigener Tunnel, ungenutzt) am 24.12.2026 entfernt. `172.22.124.17` und
+  `fd5d:e0ef:e7e3::1` liegen seitdem auf `dn42svc`, damit sie von keinem Tunnel abhängen.
 - `iEdon` neu angelegt: neuer Endpoint `de-fra.dn42.iedon.net:40581`, eine BGP-Session über
   Link-Local statt zwei getrennter.
 
