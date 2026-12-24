@@ -82,7 +82,8 @@ Wie in [betrieb.md](betrieb.md#neuer-peer), mit diesen Unterschieden:
 
 ## DNS
 
-NSD antwortet als `ns2.t0biii.dn42` und holt die Zonen per AXFR von `ns1` auf Router 1.
+NSD antwortet als `ns2.t0biii.dn42` auf `fd5d:e0ef:e7e3::54` und `172.22.124.30`
+(gleiche IPv4 wie der Router) und holt die Zonen per AXFR von `ns1` auf Router 1.
 Änderungen also nur [dort](dns.md#namen-ändern) machen. `ns1` gibt die Zonen nur an
 `fd5d:e0ef:e7e3::54` heraus (`provide-xfr`).
 
