@@ -8,7 +8,6 @@
     {"name": "sidereal", "location": "fsn1 Falkenstein", "asn": 4242422016, "protocols": ["sidereal"], "interface": "sidereal", "expected": true},
     {"name": "NATLAN", "location": "gra1 Gravelines", "asn": 4242420028, "protocols": ["natlan"], "interface": "natlan", "expected": true},
     {"name": "Route Collector", "location": "dn42", "asn": 4242422602, "protocols": ["ROUTE_COLLECTOR"], "expected": false, "show_routes": false},
-    {"name": "iEdon", "location": "Frankfurt", "asn": 4242422189, "protocols": ["iEdon"], "interface": "iEdon", "expected": true},
-    {"name": "SUNNET", "location": "Frankfurt", "asn": 4242423088, "protocols": ["sunnet"], "interface": "sunnet", "expected": false}
+    {"name": "iEdon", "location": "Frankfurt", "asn": 4242422189, "protocols": ["iEdon"], "interface": "iEdon", "expected": true}
   ]
 }
