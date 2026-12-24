@@ -1,6 +1,6 @@
 # Statusseite
 
-<https://dn24-status.t0biii.dev>, im dn42 <http://status.t0biii.dn42>
+<https://dn24-status.t0biii.dev>, im dn42 <https://status.t0biii.dn42> oder mit `http://`
 
 Zeigt, ob die Peers verbunden sind, wie viele Netze bekannt sind und ob die
 ROA-Prüfung läuft, dazu den Verlauf der letzten 24 Stunden.
@@ -21,9 +21,9 @@ BIRD, WireGuard oder Docker.
 | Server | Repo |
 |---|---|
 | `/opt/docker-status` | [configs/docker-status](../configs/docker-status) |
-| `/etc/systemd/system/dn42-status.{service,timer}`, `dn42-lg.{service,socket}` | [configs/systemd](../configs/systemd) |
+| `/etc/systemd/system/dn42-status.{service,timer}`, `dn42-lg.{service,socket}`, `dn42-cert.{service,timer}` | [configs/systemd](../configs/systemd) |
 | `/var/lib/dn42-status` | Verlauf und `status.json`, nicht im Repo |
-| `/opt/docker-status/tunnel-token` | Secret, nicht im Repo |
+| `/opt/docker-status/tunnel-token`, `/opt/docker-status/acme` | Secrets, nicht im Repo |
 
 ## Was sichtbar ist
 
@@ -58,7 +58,7 @@ Als root im Repo:
 
 ```sh
 cp -r configs/docker-status /opt/
-cp configs/systemd/dn42-status.* configs/systemd/dn42-lg.* /etc/systemd/system/
+cp configs/systemd/dn42-status.* configs/systemd/dn42-lg.* configs/systemd/dn42-cert.* /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now dn42-status.timer dn42-lg.socket
 systemctl start dn42-status.service
@@ -82,6 +82,37 @@ cd /opt/docker-status && docker compose up -d dn42
 ```
 
 Abschalten: `docker compose rm -sf dn42`.
+
+### Zertifikat
+
+HTTPS nutzt ein Zertifikat vom [ACME-Dienst von burble](https://dn42.burble.com/services/acme/).
+Es gilt rund 30 Tage. `dn42-cert.timer` prüft täglich und erneuert 14 Tage vor Ablauf. nginx
+liest das neue Zertifikat ohne Neustart. HTTP bleibt ohne Umleitung erreichbar, weil Browser
+der CA vom dn42 nicht von selbst vertrauen.
+
+Schlüssel und Zertifikat liegen in `/opt/docker-status/acme`, nicht im Repo. Einrichten,
+vor dem Start des Containers `dn42`:
+
+```sh
+install -d -o 10101 -g 10101 -m 700 /opt/docker-status/acme/{,data,data/certificates,webroot}
+cd /opt/docker-status && docker compose up -d dn42
+systemctl enable --now dn42-cert.timer
+systemctl start dn42-cert.service
+```
+
+Prüfen: `systemctl list-timers dn42-cert.timer` und `journalctl -u dn42-cert -n 20`.
+
+### Root-Zertifikat vom dn42
+
+Ohne das Root-Zertifikat zeigt der Browser bei HTTPS eine Warnung. Es liegt unter
+`http://status.t0biii.dn42/dn42-root-ca.crt` und stammt aus dem
+[dn42-Wiki](https://wiki.dn42.dev/services/ca/Certificate-Authority). SHA-256:
+
+```
+7C:16:2C:DA:B7:CB:97:E9:8C:60:C0:04:EB:36:D7:4E:7B:EC:0D:7F:EB:20:AB:59:BC:9E:99:65:8B:62:D3:E7
+```
+
+Laut Zertifikat gilt es nur für `.dn42`-Namen sowie `172.20.0.0/14` und `fd42::/16`, bis Ende 2030.
 
 ## Cloudflare Tunnel
 

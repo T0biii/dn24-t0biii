@@ -61,7 +61,8 @@ BIRD meldet beim Prüfen `Inferring function … return type`. Das ist nur ein H
 ## 7. DNS und Statusseite im dn42
 
 Am 24.12.2026 neu: DNS-Server für `t0biii.dn42` und die eigenen Netze, dazu die Statusseite
-unter `http://status.t0biii.dn42`. Einzelheiten und Rückweg in [dns.md](dns.md).
+unter `status.t0biii.dn42` mit HTTPS und ein Zugang fürs Handy mit eigenem Resolver.
+Einzelheiten in [dns.md](dns.md), [statusseite.md](statusseite.md) und [handy.md](handy.md).
 
 ## Zurücknehmen
 

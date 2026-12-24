@@ -27,7 +27,7 @@ lehnt er ab. Antworten sind auf 50 pro Sekunde und Absendernetz begrenzt.
 | `/etc/nftables-dn42.nft` | [configs/nftables/dn42.nft](../configs/nftables/dn42.nft) |
 
 Die Adressen für DNS und Statusseite liegen auf dem Dummy-Interface `dn42svc`. Docker
-leitet dort nur die veröffentlichten Ports weiter (53 und 80), alles andere lehnt die
+leitet dort nur die veröffentlichten Ports weiter (53, 80 und 443), alles andere lehnt die
 Firewall für Peers weiter ab. Aus dem Internet sind die beiden Container gesperrt, und
 sie können selbst keine Verbindungen aufbauen.
 
