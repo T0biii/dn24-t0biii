@@ -8,11 +8,13 @@ Benutzer `admin`, das Startpasswort steht auf dem Server in `/root/grafana-admin
 
 | Dashboard | Inhalt |
 |---|---|
-| Übersicht | Dienste, Sessions, Verkehr, Latenz, DNS |
+| Übersicht | beide Router: Dienste, Sessions, Verkehr, Latenz, DNS |
 | BIRD | Peers, Routen, Updates, Filter, ROA |
 | WireGuard | Datenmengen und Handshakes je Tunnel |
-| DNS | Anfragen, Antworten und Records von ns1, Summen des eigenen Resolvers |
-| Server | CPU, Speicher, Platte, Netz, Container |
+| DNS | Anfragen, Antworten und Records von ns1 und ns2, Summen des eigenen Resolvers |
+| Server | CPU, Speicher, Platte, Netz, Dienste und Container |
+
+Bei BIRD, WireGuard und Server oben den Router auswählen.
 
 ## Aufbau
 
@@ -39,10 +41,21 @@ Container kommt an den BIRD-Socket. Ohne `dn42-status.timer` fehlen diese Werte.
 Messwerte bleiben 90 Tage. Sind weniger als 1,5 GB frei, nimmt VictoriaMetrics nichts Neues
 mehr an. Wird der Arbeitsspeicher knapp, beendet Linux zuerst diese Container und nicht BIRD.
 
+## Router Wien
+
+[Wien](router-wien.md#messwerte-für-grafana) sammelt mit denselben Skripten und stellt die
+Werte auf `172.22.124.30:9100` bereit. VictoriaMetrics fragt sie durch den Tunnel `dn42-02`
+ab, sonst darf der Stack nichts erreichen. Die Firewall setzt dabei die Absenderadresse
+`172.22.124.17`, weil der Tunnel selbst nur Link-Local-Adressen hat.
+
+Eigene Verbindungen, die nicht auf die Statusseite sollen, stehen in `peers.json` unter
+`internal`. Ist Wien nicht erreichbar, zeigt die Übersicht dort bei „Messwerte“ „aus“ und
+sonst „keine Daten“.
+
 ## Zugriff
 
 Die Firewall lässt nur die Tunnel eigener Geräte zu `br-dn42graf`. Peers und Internet sind gesperrt,
-und die Container können selbst nichts nach außen aufbauen. Vom Resolver kommen nur Summen
+und die Container können außer zu den Messwerten in Wien selbst nichts aufbauen. Vom Resolver kommen nur Summen
 (Anzahl, Typ, Antwortcode), keine abgefragten Namen.
 
 ## Installieren

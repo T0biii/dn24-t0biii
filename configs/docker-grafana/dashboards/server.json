@@ -15,7 +15,30 @@
   },
   "graphTooltip": 1,
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "router",
+        "label": "Router",
+        "type": "custom",
+        "query": "Router 1 : t0biii-dn42-01,Router Wien : t0biii-dn42-02",
+        "current": {
+          "text": "Router 1",
+          "value": "t0biii-dn42-01"
+        },
+        "options": [
+          {
+            "text": "Router 1",
+            "value": "t0biii-dn42-01",
+            "selected": true
+          },
+          {
+            "text": "Router Wien",
+            "value": "t0biii-dn42-02",
+            "selected": false
+          }
+        ]
+      }
+    ]
   },
   "annotations": {
     "list": []
@@ -28,7 +51,7 @@
       ],
       "title": "dn42",
       "asDropdown": false,
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": true
     }
   ],
@@ -48,7 +71,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "time()-node_boot_time_seconds",
+          "expr": "time()-node_boot_time_seconds{instance=\"$router\"}",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -111,7 +134,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "100*(1-avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+          "expr": "100*(1-avg(rate(node_cpu_seconds_total{instance=\"$router\",mode=\"idle\"}[$__rate_interval])))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -182,7 +205,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "100*(1-node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes)",
+          "expr": "100*(1-node_memory_MemAvailable_bytes{instance=\"$router\"}/node_memory_MemTotal_bytes{instance=\"$router\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -241,7 +264,7 @@
     {
       "type": "stat",
       "title": "Freier Platz",
-      "description": "Unter 1,5 GiB nimmt die Datenbank von Grafana keine neuen Werte mehr an",
+      "description": "Unter 1,5 GiB auf Router 1 nimmt die Datenbank keine neuen Werte mehr an",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics"
@@ -253,7 +276,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "node_filesystem_avail_bytes{mountpoint=\"/\"}",
+          "expr": "node_filesystem_avail_bytes{instance=\"$router\",mountpoint=\"/\"}",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -311,8 +334,8 @@
     },
     {
       "type": "stat",
-      "title": "Messwerte belegen",
-      "description": "Aufbewahrung 90 Tage",
+      "title": "Messwerte (Router 1)",
+      "description": "Platzbedarf der Datenbank für beide Router, Aufbewahrung 90 Tage",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics"
@@ -387,7 +410,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "time()-dn42_collect_timestamp_seconds",
+          "expr": "time()-dn42_collect_timestamp_seconds{instance=\"$router\"}",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -454,7 +477,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "100*(1-avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])))",
+          "expr": "100*(1-avg(rate(node_cpu_seconds_total{instance=\"$router\",mode=\"idle\"}[$__rate_interval])))",
           "legendFormat": "CPU",
           "instant": false,
           "range": true
@@ -537,7 +560,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "node_memory_MemTotal_bytes-node_memory_MemAvailable_bytes",
+          "expr": "node_memory_MemTotal_bytes{instance=\"$router\"}-node_memory_MemAvailable_bytes{instance=\"$router\"}",
           "legendFormat": "Belegt",
           "instant": false,
           "range": true
@@ -548,7 +571,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "node_memory_MemTotal_bytes",
+          "expr": "node_memory_MemTotal_bytes{instance=\"$router\"}",
           "legendFormat": "Vorhanden",
           "instant": false,
           "range": true
@@ -645,7 +668,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "node_filesystem_size_bytes{mountpoint=\"/\"}-node_filesystem_avail_bytes{mountpoint=\"/\"}",
+          "expr": "node_filesystem_size_bytes{instance=\"$router\",mountpoint=\"/\"}-node_filesystem_avail_bytes{instance=\"$router\",mountpoint=\"/\"}",
           "legendFormat": "Belegt",
           "instant": false,
           "range": true
@@ -656,7 +679,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "node_filesystem_size_bytes{mountpoint=\"/\"}",
+          "expr": "node_filesystem_size_bytes{instance=\"$router\",mountpoint=\"/\"}",
           "legendFormat": "Größe",
           "instant": false,
           "range": true
@@ -753,7 +776,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "rate(node_network_receive_bytes_total{device=\"enp5s0\"}[$__rate_interval])*8",
+          "expr": "rate(node_network_receive_bytes_total{instance=\"$router\",device=\"enp5s0\"}[$__rate_interval])*8",
           "legendFormat": "Empfangen",
           "instant": false,
           "range": true
@@ -764,7 +787,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "rate(node_network_transmit_bytes_total{device=\"enp5s0\"}[$__rate_interval])*8",
+          "expr": "rate(node_network_transmit_bytes_total{instance=\"$router\",device=\"enp5s0\"}[$__rate_interval])*8",
           "legendFormat": "Gesendet",
           "instant": false,
           "range": true
@@ -861,7 +884,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum(rate(node_disk_read_bytes_total[$__rate_interval]))",
+          "expr": "sum(rate(node_disk_read_bytes_total{instance=\"$router\"}[$__rate_interval]))",
           "legendFormat": "Lesen",
           "instant": false,
           "range": true
@@ -872,7 +895,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum(rate(node_disk_written_bytes_total[$__rate_interval]))",
+          "expr": "sum(rate(node_disk_written_bytes_total{instance=\"$router\"}[$__rate_interval]))",
           "legendFormat": "Schreiben",
           "instant": false,
           "range": true
@@ -969,7 +992,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "node_nf_conntrack_entries",
+          "expr": "node_nf_conntrack_entries{instance=\"$router\"}",
           "legendFormat": "Verbindungen",
           "instant": false,
           "range": true
@@ -1038,7 +1061,7 @@
     },
     {
       "type": "table",
-      "title": "Container",
+      "title": "Dienste und Container",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -1051,7 +1074,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "max by (name) (dn42_container_up)",
+          "expr": "max by (name) (dn42_container_up{instance=\"$router\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -1063,7 +1086,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (name) (rate(dn42_container_cpu_seconds_total[10m]))*100",
+          "expr": "sum by (name) (rate(dn42_container_cpu_seconds_total{instance=\"$router\"}[10m]))*100",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -1075,7 +1098,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "max by (name) (dn42_container_memory_bytes)",
+          "expr": "max by (name) (dn42_container_memory_bytes{instance=\"$router\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -1087,7 +1110,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "max by (name) (100*dn42_container_memory_bytes/dn42_container_memory_limit_bytes)",
+          "expr": "max by (name) (100*dn42_container_memory_bytes{instance=\"$router\"}/dn42_container_memory_limit_bytes{instance=\"$router\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
