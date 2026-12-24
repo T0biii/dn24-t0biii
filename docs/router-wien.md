@@ -3,7 +3,7 @@
 Zweiter dn42-Router, eingerichtet am 24.12.2026. Er nutzt ASN und Netze von
 [Router 1](setup.md) mit und ist per WireGuard und iBGP mit ihm verbunden.
 
-**Offen:** ns2 in der Registry und eigene Peers in Wien. Bis dahin läuft alles über Router 1.
+**Offen:** ns2 in der Registry.
 
 | | |
 |---|---|
@@ -46,8 +46,8 @@ Alle unter [configs/t0biii-dn42-02](../configs/t0biii-dn42-02):
 
 | Repo | Server |
 |---|---|
-| `bird/` | `/etc/bird/` |
-| `wireguard/dn42-01.conf` | `/etc/wireguard/`, Schlüssel daneben in `dn42-01.key` |
+| `bird/` | `/etc/bird/`, Peers in `/etc/bird/peers/` |
+| `wireguard/` | `/etc/wireguard/`, Schlüssel daneben in `<name>.key` |
 | `nftables/dn42.nft` | `/etc/nftables-dn42.nft` |
 | `systemd/` | `/etc/systemd/system/` |
 | `systemd-network/` | `/etc/systemd/network/` |
@@ -58,11 +58,24 @@ Alle unter [configs/t0biii-dn42-02](../configs/t0biii-dn42-02):
 | `metrics/peers.json`, dazu [collect.py](../configs/docker-status/collect.py) und [metrics.py](../configs/docker-grafana/metrics.py) von Router 1 | `/opt/dn42-metrics/` |
 | `ssh/00-keys-only.conf` | `/etc/ssh/sshd_config.d/` |
 
+## Peers in Wien
+
+| Interface | Betreiber / Standort | ASN | Port hier | Status |
+|---|---|---|---|---|
+| `iedon-nue` | [iEdon](https://iedon.net), Nürnberg (nur IPv6) | 4242422189 | 42203 | aktiv |
+| `routedbits-mil` | [RoutedBits](https://dn42.routedbits.com), Mailand | 4242420207 | 42204 | aktiv |
+
+42205 ist für `tech9` reserviert. Verlangt ein Peer einen Preshared Key, liegt er in
+`/etc/wireguard/<name>.psk`, siehe
+[routedbits-mil.conf](../configs/t0biii-dn42-02/wireguard/routedbits-mil.conf).
+
 ## Neuer Peer in Wien
 
 Wie in [betrieb.md](betrieb.md#neuer-peer), mit diesen Unterschieden:
 
-- Ports ab 42203.
+- Ports ab 42206.
+- Schlüssel in `/etc/wireguard/<name>.key`, die Config liest ihn per `PostUp`. Muster:
+  [iedon-nue.conf](../configs/t0biii-dn42-02/wireguard/iedon-nue.conf).
 - In `/etc/nftables-dn42.nft` den Namen in den Sets `peers` und `tunnels` eintragen.
 - Den Peer in `/opt/dn42-metrics/peers.json` eintragen, dann zeigen ihn [Grafana](grafana.md)
   und die [Statusseite](statusseite.md#router-wien) mit Namen, ASN und Standort.

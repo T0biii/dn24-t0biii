@@ -11,10 +11,11 @@ delete table inet dn42
 table inet dn42 {
 	set peers {
 		type ifname
+		elements = { "iedon-nue", "routedbits-mil" }
 	}
 	set tunnels {
 		type ifname
-		elements = { $IBGP }
+		elements = { $IBGP, "iedon-nue", "routedbits-mil" }
 	}
 	chain input {
 		type filter hook input priority filter; policy accept;
