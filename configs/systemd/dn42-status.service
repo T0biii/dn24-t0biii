@@ -22,7 +22,7 @@ ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
 # Nur eigener DNS-Server und eigene Seite im dn42 (Adresse und Docker-Netz dahinter), ein
-# dn42-Resolver und Ping über die Tunnel
+# dn42-Resolver, Messwerte vom Router Wien und Ping über die Tunnel
 IPAddressDeny=any
-IPAddressAllow=fd5d:e0ef:e7e3::53 fd5d:e0ef:e7e3:d053::/64 172.22.124.19 192.168.92.0/28 172.20.0.53 fe80::/10
+IPAddressAllow=fd5d:e0ef:e7e3::53 fd5d:e0ef:e7e3:d053::/64 172.22.124.19 192.168.92.0/28 172.20.0.53 172.22.124.30 fe80::/10
 TimeoutStartSec=45

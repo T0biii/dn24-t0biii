@@ -18,6 +18,7 @@ import struct
 import subprocess
 import sys
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -25,6 +26,7 @@ from pathlib import Path
 BUCKET = 900  # 15 Minuten
 BUCKETS = 96  # 24 Stunden
 HANDSHAKE_MAX = 300
+REMOTE_MAX_AGE = 300  # ältere Werte eines anderen Routers gelten als Ausfall
 HOUR = 3600
 DNS_CHECK = 3  # Versuche, bevor der DNS-Server als ausgefallen gilt
 
@@ -54,6 +56,8 @@ def parse_protocols(text):
                 "up": False, "imported": 0, "filtered": 0, "exported": 0, "preferred": 0, "import_limit": None, "updates": {}})
         elif cur and chan is None and (m := re.match(r"    Neighbor address: (\S+)", line)):
             cur["neighbor"] = m[1]
+        elif cur and chan is None and (m := re.match(r"    Neighbor AS:\s+(\d+)", line)):
+            cur["asn"] = int(m[1])
         elif chan is not None and (m := re.match(r"    State:\s+(\S+)", line)):
             chan["up"] = m[1] == "UP"
         elif chan is not None and (m := re.match(r"    Import limit:\s+(\d+)", line)):
@@ -154,12 +158,11 @@ def count_records(path):
     return count
 
 
-def dns_delta(raw, old, checks):
+def dns_delta(raw, before, checks):
     """Neue Anfragen seit dem letzten Lauf, ohne die eigenen Prüfungen."""
-    before = old.get("raw", {})
     if not raw or not before:
         return {}
-    if raw.get("time.boot", 0) < before.get("time.boot", 0):
+    if raw["num.queries"] < before.get("num.queries", 0) or raw.get("time.boot", 0) < before.get("time.boot", 0):
         before = {}  # NSD wurde neu gestartet und zählt wieder ab 0
     delta = {}
     for key, value in raw.items():
@@ -167,6 +170,30 @@ def dns_delta(raw, old, checks):
             own = checks if key in ("num.queries", "num.type.SOA", "num.rcode.NOERROR") else 0
             delta[key] = max(0, value - before.get(key, 0) - own)
     return delta
+
+
+def add_hour(hours, delta, ts):
+    """Neue Anfragen in die laufende Stunde eintragen, Älteres als 24 Stunden fällt weg."""
+    hour = ts - ts % HOUR
+    hours = [h for h in hours if h[0] >= hour - 24 * HOUR]
+    if not hours or hours[-1][0] != hour:
+        hours.append([hour, {}])
+    for key, value in delta.items():
+        if value:
+            hours[-1][1][key] = hours[-1][1].get(key, 0) + value
+    return hours
+
+
+def dns_summary(hours, ts):
+    """Summen für die Webseite, nur volle Stunden: Einzelne Anfragen sind so nicht ablesbar."""
+    full = [counts for start, counts in hours if start != ts - ts % HOUR]
+    sums = {}
+    for counts in full:
+        for key, value in counts.items():
+            sums[key] = sums.get(key, 0) + value
+    return {"hours": len(full), "queries": sums.get("num.queries", 0), **{
+        group: {k.removeprefix(f"num.{group}."): v for k, v in sums.items() if k.startswith(f"num.{group}.")}
+        for group in ("type", "rcode")}}
 
 
 def cert_expiry(address, name, ca):
@@ -210,6 +237,124 @@ def update_history(history, ok, ts):
     history[-1][1] += int(ok)
     history[-1][2] += 1
     return [b for b in history if b[0] > start - BUCKET * BUCKETS]
+
+
+def router_state(router):
+    """ok, degraded oder down für einen Router. Ohne eigene Peers zählen nur die Dienste."""
+    expected = [p for p in router["peers"] if p["expected"]]
+    if not router["bird"] or (expected and not any(p["up"] for p in expected)):
+        return "down"
+    fine = all(p["up"] for p in expected) and router["rpki"] and router["dns"]["up"] \
+        and all(router["roas"].values()) and all(router["routes"].values())
+    return "ok" if fine else "degraded"
+
+
+def fetch_metrics(url):
+    """Metriken eines anderen Routers als {name: [(labels, wert), ...]}, leer bei Ausfall."""
+    try:
+        with urllib.request.urlopen(url, timeout=5) as res:
+            text = res.read(5_000_000).decode()
+    except (OSError, ValueError) as err:
+        print(f"{url}: {err}", file=sys.stderr)
+        return {}
+    metrics = {}
+    for line in text.splitlines():
+        if m := re.match(r"(dn42_\w+)(?:\{(.*)\})? (\S+)$", line):
+            labels = {k: json.loads(f'"{v}"') for k, v in re.findall(r'(\w+)="((?:[^"\\]|\\.)*)"', m[2] or "")}
+            metrics.setdefault(m[1], []).append((labels, float(m[3])))
+    return metrics
+
+
+def remote_router(conf, old, ts):
+    """Einen anderen eigenen Router aus seinen Metriken lesen, im selben Aufbau wie den lokalen.
+
+    Übernommen werden nur BGP-Sessions, BIRD, Tabellen und der DNS-Server. Tunnel und
+    Datenmengen aus den Metriken kommen nicht auf die Seite.
+    Liefert (Router, Zustand für den nächsten Lauf).
+    """
+    metrics = fetch_metrics(conf["metrics"])
+
+    def value(name, default=None, **labels):
+        for have, number in metrics.get(name, []):
+            if all(have.get(k) == v for k, v in labels.items()):
+                return number
+        return default
+
+    def whole(name, **labels):
+        number = value(name, **labels)
+        return None if number is None else int(number)
+
+    base = {"name": conf["name"], "location": conf["location"], "host": conf["host"]}
+    old_dns, old_hist = old.get("dns", {}), old.get("history", {})
+    if ts - value("dn42_collect_timestamp_seconds", 0) > REMOTE_MAX_AGE:
+        # Letzte bekannte Peers weiter nennen, ihr Zustand ist aber unbekannt
+        peers = [{**p, "up": None, "since": None, "handshake": None, "tunnel": None, "routes": None, "latency": None,
+                  "history": old_hist.get(p["name"], [])} for p in old.get("peers", [])]
+        return {**base, "reachable": False, "state": "unknown", "peers": peers, "dns": {"name": conf["dns"]}}, old
+
+    info = {labels["peer"]: labels for labels, _ in metrics.get("dn42_peer_info", [])}
+    peers, history = [], {}
+    for labels, number in metrics.get("dn42_session_up", []):
+        name = labels["peer"]
+        if labels["type"] != "BGP" or name in conf["internal"]:
+            continue
+        who, up = {"peer": name, "type": "BGP"}, bool(number)
+        start, latency = value("dn42_session_start_seconds", **who), value("dn42_peer_latency_seconds", **who)
+        shake = value("dn42_wireguard_handshake_seconds", peer=name)
+        routes = {fam: {
+            **{kind: whole("dn42_peer_routes", **who, family=fam, kind=kind) or 0
+               for kind in ("imported", "preferred", "exported")},
+            **{key: whole("dn42_peer_updates_total", **who, family=fam, direction="import_updates", result=key) or 0
+               for key in ("received", "filtered")},
+        } for fam in ("ipv4", "ipv6")}
+        asn = info.get(name, {}).get("asn", "")
+        history[name] = update_history(old_hist.get(name, []), up, ts)
+        peers.append({
+            "name": name, "location": info.get(name, {}).get("location") or None, "asn": int(asn) if asn.isdigit() else None,
+            "expected": bool(value("dn42_session_expected", 1, **who)), "up": up,
+            "since": datetime.fromtimestamp(start).astimezone().isoformat() if up and start else None,
+            "handshake": int(ts - shake) if shake else None, "tunnel": bool(shake) and ts - shake < HANDSHAKE_MAX,
+            "routes": routes if up else None, "latency": round(latency * 1000, 1) if up and latency is not None else None,
+            "history": history[name],
+        })
+    peers.sort(key=lambda p: p["name"].lower())
+
+    server = conf["dns"].split(".")[0]
+    raw = {}
+    if (queries := whole("dn42_dns_queries_total", server=server)) is not None:
+        raw["num.queries"] = queries
+        for name, label, prefix in (("dn42_dns_queries_by_type_total", "type", "num.type."),
+                                    ("dn42_dns_answers_total", "rcode", "num.rcode.")):
+            for labels, number in metrics.get(name, []):
+                if labels.get("server") == server:
+                    raw[prefix + labels[label]] = int(number)
+    checks = whole("dn42_dns_own_checks_total") or 0
+    delta = dns_delta(raw, old_dns.get("raw", {}), max(0, checks - old_dns.get("checks", 0)))
+    hours = add_hour(old_dns.get("hours", []), delta, ts)
+    records = metrics.get("dn42_dns_records", [])
+
+    def networks(table):
+        return whole("dn42_table_networks", table=table) or 0
+
+    bird = metrics.get("dn42_bird_info", [({}, 0)])[0][0]
+    router = {
+        **base, "reachable": True, "bird": bool(value("dn42_bird_up", 0)), "bird_info": {
+            "version": bird.get("version"), "router_id": bird.get("router_id"),
+            "boot": whole("dn42_bird_start_seconds"), "reconfigured": whole("dn42_bird_reconfigured_seconds"),
+            "memory_bytes": whole("dn42_bird_memory_bytes"),
+        },
+        "origins": whole("dn42_origins") or 0, "rpki": bool(value("dn42_session_up", 0, type="RPKI")),
+        "roas": {"ipv4": networks("dn42_roa"), "ipv6": networks("dn42_roa_v6")},
+        "routes": {"ipv4": networks("master4"), "ipv6": networks("master6")}, "peers": peers,
+        "dns": {"name": conf["dns"], "up": bool(value("dn42_dns_up", 0, server=server)),
+                "resolvable": None,  # der Wert dort gilt für die Domain, nicht für diesen Server
+                "zones": len(records), "records": int(sum(n for _, n in records)), **dns_summary(hours, ts)},
+    }
+    router["state"] = router_state(router)
+    return router, {
+        "peers": [{k: p[k] for k in ("name", "location", "asn", "expected")} for p in peers], "history": history,
+        "dns": {"raw": raw or old_dns.get("raw", {}), "checks": checks, "hours": hours},
+    }
 
 
 def write_json(path, data, mode=0o644):
@@ -258,34 +403,22 @@ def main():
     dns_conf, web_conf = conf["dns"], conf.get("dn42_web")
     old_dns = state.get("dns", {})
     raw = nsd_stats(dns_conf["control"])
-    delta = dns_delta(raw, old_dns, old_dns.get("checks", 0))
-    hour = ts - ts % HOUR
-    hours = [h for h in old_dns.get("hours", []) if h[0] >= hour - 24 * HOUR]
-    if not hours or hours[-1][0] != hour:
-        hours.append([hour, {}])
-    for key, value in delta.items():
-        if value:
-            hours[-1][1][key] = hours[-1][1].get(key, 0) + value
+    hours = add_hour(old_dns.get("hours", []), dns_delta(raw, old_dns.get("raw", {}), old_dns.get("checks", 0)), ts)
     # Erst nach dem Lesen der Zähler selbst fragen, dann passt der Abzug beim nächsten Lauf
     answers = [soa_query(dns_conf["server"], z["name"]) for z in dns_conf["zones"]]
     dns_up = all(ok for ok, _ in answers)
     checks_run = sum(sent for _, sent in answers)
     checks_total = old_dns.get("checks_total", 0) + checks_run
+    hour = ts - ts % HOUR
     resolvable = old_dns.get("resolvable")
     if not resolvable or resolvable[0] != hour or not resolvable[1]:
         resolvable = [hour, soa_query(dns_conf["resolver"], dns_conf["zones"][0]["name"], recurse=True)[0]]
     records = {z["name"]: count_records(z["file"]) for z in dns_conf["zones"]}
-    # Öffentlich nur volle Stunden, damit einzelne Anfragen nicht zeitlich ablesbar sind
-    sums = {}
-    for start, counts in hours:
-        if start != hour:
-            for key, value in counts.items():
-                sums[key] = sums.get(key, 0) + value
-    full_hours = sum(1 for h in hours if h[0] != hour)
     cert = cert_expiry(web_conf["address"], web_conf["name"], web_conf["ca"]) if web_conf else None
 
-    since, history, peers = {}, {}, []
-    for peer in conf["peers"]:
+    since, history = {}, {}
+
+    def session(peer):
         found = [protos[p] for p in peer["protocols"] if p in protos]
         up = bool(found) and all(p["info"].startswith("Established") for p in found)
         entry = {k: peer[k] for k in ("name", "location", "asn", "expected")}
@@ -307,7 +440,12 @@ def main():
             entry["handshake"] = ts - last if last else None
             entry["tunnel"] = bool(last) and ts - last < HANDSHAKE_MAX
         entry["history"] = history[peer["name"]] = update_history(old_hist.get(peer["name"], []), up, ts)
-        peers.append(entry)
+        return entry
+
+    peers = [session(p) for p in conf["peers"]]
+    # Verbindungen zu den anderen eigenen Routern, von hier aus gesehen
+    links = [session({"asn": None, "expected": True, **r["link"]})
+             for r in conf.get("remotes", [])]
 
     rpki = protos.get(conf["rpki_protocol"], {}).get("info", "").startswith("Established")
     def networks(table):
@@ -315,11 +453,28 @@ def main():
 
     roas = {"ipv4": networks("dn42_roa"), "ipv6": networks("dn42_roa_v6")}
     routes = {"ipv4": networks("master4"), "ipv6": networks("master6")}
-    expected = [p for p in peers if p["expected"]]
-    if not bird_out or not any(p["up"] for p in expected):
+    local = {
+        "name": conf.get("name", conf["host"]), "location": conf.get("location"), "host": conf["host"], "reachable": True,
+        "bird": bool(bird_out), "bird_info": bird, "origins": len(origins), "rpki": rpki, "roas": roas, "routes": routes,
+        "peers": peers,
+        "dns": {"name": dns_conf["name"], "up": dns_up, "resolvable": resolvable[1], "zones": len(records),
+                "records": sum(n or 0 for n in records.values()), **dns_summary(hours, ts)},
+    }
+    local["state"] = router_state(local)
+    routers, remotes = [local], {}
+    for remote in conf.get("remotes", []):
+        old = state.get("remotes", {}).get(remote["name"], {})
+        try:
+            router, remotes[remote["name"]] = remote_router(remote, old, ts)
+        except (KeyError, ValueError) as err:  # unerwartete Werte dürfen die Seite nicht anhalten
+            print(f"{remote['name']}: {err!r}", file=sys.stderr)
+            router, remotes[remote["name"]] = remote_router({**remote, "metrics": "data:,"}, old, ts)
+        routers.append(router)
+
+    states = {r["state"] for r in routers}
+    if not states & {"ok", "degraded"}:
         overall = "down"
-    elif all(p["up"] for p in expected) and rpki and all(roas.values()) and all(routes.values()) \
-            and dns_up and cert:
+    elif states == {"ok"} and all(l["up"] for l in links) and (cert or not web_conf):
         overall = "ok"
     else:
         overall = "degraded"
@@ -327,22 +482,14 @@ def main():
     public = state_dir / "public"
     public.mkdir(exist_ok=True)
     write_json(public / "status.json", {
-        "generated": ts, "host": conf["host"], "asn": conf["asn"], "overall": overall,
-        "bird": bool(bird_out), "bird_info": bird, "origins": len(origins), "rpki": rpki, "roas": roas, "routes": routes,
-        "bucket_seconds": BUCKET, "buckets": BUCKETS, "peers": peers,
-        "dns": {
-            "name": dns_conf["name"], "up": dns_up, "resolvable": resolvable[1],
-            "zones": len(records), "records": sum(n or 0 for n in records.values()),
-            "hours": full_hours, "queries": sums.get("num.queries", 0),
-            **{group: {k.removeprefix(f"num.{group}."): v for k, v in sums.items() if k.startswith(f"num.{group}.")}
-               for group in ("type", "rcode")},
-        },
-        "dn42_web": {"name": web_conf and web_conf["name"], "cert_expires": cert},
+        "generated": ts, "asn": conf["asn"], "overall": overall, "bucket_seconds": BUCKET, "buckets": BUCKETS,
+        "routers": routers, "links": links,
+        "dn42_web": {"name": web_conf["name"], "cert_expires": cert} if web_conf else None,
     })
     write_json(state_dir / "metrics.json", {
         "generated": ts, "bird": bird, "origins": len(origins),
         "protocols": {name: {
-            "type": p["type"], "state": p["state"], "info": p["info"], "latency_ms": latency[name],
+            "type": p["type"], "asn": p.get("asn"), "state": p["state"], "info": p["info"], "latency_ms": latency[name],
             "since": to_unix(parse_since(p["since"], now, proto_since.get(name))), "channels": p["channels"],
         } for name, p in protos.items()},
         "tables": tables, "wireguard": wireguard,
@@ -350,7 +497,7 @@ def main():
         "dn42_web": {"cert_expires": cert},
     }, 0o640)
     write_json(state_file, {
-        "since": since, "history": history,
+        "since": since, "history": history, "remotes": remotes,
         "proto_since": {n: parse_since(p["since"], now, proto_since.get(n)) for n, p in protos.items()},
         "dns": {"raw": raw or old_dns.get("raw", {}), "checks": checks_run + (0 if raw else old_dns.get("checks", 0)),
                 "checks_total": checks_total, "hours": hours, "resolvable": resolvable},

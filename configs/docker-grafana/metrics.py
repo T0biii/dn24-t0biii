@@ -80,6 +80,8 @@ def status(data, conf):
         who = {"peer": peer.get("name", proto), "type": p["type"]}
         up = p["info"].startswith("Established")
         add("dn42_session_up", up, **who)
+        if p["type"] == "BGP":
+            add("dn42_peer_info", 1, peer=who["peer"], asn=peer.get("asn") or p.get("asn") or "", location=peer.get("location", ""))
         add("dn42_session_expected", peer.get("expected", True), **who)
         add("dn42_session_start_seconds", p["since"] if up else None, **who)
         add("dn42_peer_latency_seconds", p["latency_ms"] / 1000 if p.get("latency_ms") is not None else None, **who)

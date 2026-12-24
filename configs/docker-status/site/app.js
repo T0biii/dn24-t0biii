@@ -105,19 +105,21 @@ function bars(peer) {
     wrap.append(bar);
   }
   // Abrunden, damit 100 % wirklich ohne Ausfall heißt
-  const pct = (Math.floor((ok / total) * 1000) / 10).toLocaleString("de-DE");
+  const pct = total ? `${(Math.floor((ok / total) * 1000) / 10).toLocaleString("de-DE")} % verbunden` : "keine Daten";
   wrap.setAttribute("role", "img");
-  wrap.setAttribute("aria-label", `Letzte 24 Stunden: ${pct} % der Prüfungen verbunden`);
+  wrap.setAttribute("aria-label", `Letzte 24 Stunden: ${pct}`);
   return [wrap, pct];
 }
 
-function peerCard(peer) {
-  const level = peer.up ? "good" : peer.expected ? "critical" : "none";
+// up ist null, wenn der Router gerade keine Werte liefert
+function peerCard(peer, router) {
+  const level = peer.up ? "good" : peer.expected && peer.up !== null ? "critical" : "none";
   const card = el("article", "peer");
   const top = el("div", "row");
   const name = el("div");
-  name.append(el("strong", "", peer.name), el("span", "muted", `  ${peer.location} · AS${peer.asn}`));
-  top.append(name, badge(level, peer.up ? "verbunden" : "nicht verbunden"));
+  const about = [peer.location, peer.asn && `AS${peer.asn}`].filter(Boolean).join(" · ");
+  name.append(el("strong", "", peer.name), el("span", "muted", `  ${about}`));
+  top.append(name, badge(level, peer.up ? "verbunden" : peer.up === null ? "unbekannt" : "nicht verbunden"));
 
   const facts = [];
   if (peer.since) facts.push(`BGP seit ${when(peer.since)}`);
@@ -127,14 +129,14 @@ function peerCard(peer) {
 
   const [chart, pct] = bars(peer);
   const foot = el("div", "row muted");
-  foot.append(el("span", "", "vor 24 h"), el("span", "", `${pct} % verbunden`), el("span", "", "jetzt"));
+  foot.append(el("span", "", "vor 24 h"), el("span", "", pct), el("span", "", "jetzt"));
   card.append(top);
   if (facts.length) card.append(el("p", "muted", facts.join(" · ")));
   card.append(chart, foot);
   if (peer.routes) {
     const { ipv4, ipv6 } = peer.routes;
     const row = (label, key) => [label, num(ipv4[key]), num(ipv6[key])];
-    card.append(details(peer.name, `Routen: ${num(ipv4.imported)} IPv4, ${num(ipv6.imported)} IPv6`,
+    card.append(details(`${router}/${peer.name}`, `Routen: ${num(ipv4.imported)} IPv4, ${num(ipv6.imported)} IPv6`,
       table(["", "IPv4", "IPv6"], [
         row("Angenommen", "imported"),
         row("Davon als bester Weg genutzt", "preferred"),
@@ -146,48 +148,96 @@ function peerCard(peer) {
   return card;
 }
 
-function dnsCard() {
-  const dns = data.dns;
+// Karte für einen Dienst auf einem Router, der gerade keine Werte liefert
+function unknownCard(title) {
   const card = el("article", "peer");
   const top = el("div", "row");
-  top.append(el("strong", "", dns.name), badge(dns.up ? "good" : "critical", dns.up ? "antwortet" : "antwortet nicht"));
+  top.append(el("strong", "", title), badge("none", "unbekannt"));
+  card.append(top);
+  return card;
+}
+
+function dnsCard(router) {
+  const dns = router.dns;
+  if (!router.reachable) return unknownCard(dns.name);
+  const card = el("article", "peer");
+  const top = el("div", "row");
+  const name = el("div");
+  name.append(el("strong", "", dns.name), el("span", "muted", `  ${router.name}`));
+  top.append(name, badge(dns.up ? "good" : "critical", dns.up ? "antwortet" : "antwortet nicht"));
   const list = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, num(v)]);
   card.append(top, table(null, [
-    ["Im dn42 auflösbar", dns.resolvable ? "ja" : "nein"],
+    ...(dns.resolvable === null ? [] : [["Im dn42 auflösbar", dns.resolvable ? "ja" : "nein"]]),
     ["Zonen", num(dns.zones)],
     ["Einträge", num(dns.records)],
     [dns.hours > 1 ? `Anfragen in ${dns.hours} Stunden` : "Anfragen in einer Stunde", dns.hours ? num(dns.queries) : "wird noch gezählt"],
   ]));
   if (dns.queries) {
-    card.append(details("dns", "Anfragen nach Typ und Antwort",
+    card.append(details(dns.name, "Anfragen nach Typ und Antwort",
       table(["Typ", "Anfragen"], list(dns.type)), table(["Antwort", "Anfragen"], list(dns.rcode))));
   }
-  card.append(el("p", "muted", "Gezählt werden nur volle Stunden, ohne die eigenen Prüfungen dieser Seite."));
   return card;
 }
 
-function routerCard() {
-  const bird = data.bird_info;
+function birdCard(router) {
+  if (!router.reachable) return unknownCard(router.name);
+  const bird = router.bird_info;
   const card = el("article", "peer");
   const top = el("div", "row");
-  top.append(el("strong", "", bird.version ? `BIRD ${bird.version}` : "BIRD"), badge(data.bird ? "good" : "critical", data.bird ? "läuft" : "antwortet nicht"));
+  top.append(el("strong", "", router.name), badge(router.bird ? "good" : "critical", router.bird ? "läuft" : "antwortet nicht"));
   const rows = [];
+  if (bird.version) rows.push(["Version", bird.version]);
   if (bird.router_id) rows.push(["Router-ID", bird.router_id]);
   if (bird.boot) rows.push(["Läuft seit", `${stamp(bird.boot)} (${duration(data.generated - bird.boot)})`]);
   if (bird.reconfigured) rows.push(["Config zuletzt geladen", stamp(bird.reconfigured)]);
   if (bird.memory_bytes) rows.push(["Speicher", `${num(Math.round(bird.memory_bytes / 104857.6) / 10)} MB`]);
-  rows.push(["Sichtbare Netzbetreiber (AS)", num(data.origins)]);
-  rows.push(["ROA-Einträge", `${num(data.roas.ipv4)} IPv4, ${num(data.roas.ipv6)} IPv6`]);
-  const web = data.dn42_web;
-  rows.push([`HTTPS für ${web.name}`, web.cert_expires ? `gültig bis ${new Date(web.cert_expires * 1000).toLocaleDateString("de-DE")}` : "nicht erreichbar"]);
+  rows.push(["Sichtbare Netzbetreiber (AS)", num(router.origins)]);
+  rows.push(["ROA-Einträge", `${num(router.roas.ipv4)} IPv4, ${num(router.roas.ipv6)} IPv6`]);
   card.append(top, table(null, rows));
   return card;
 }
 
-function tile(label, value, note) {
-  const node = el("div", "tile");
-  node.append(el("span", "muted", label), el("b", "", value), el("span", "muted", note));
-  return node;
+const STATES = {
+  ok: ["good", "läuft"],
+  degraded: ["warning", "eingeschränkt"],
+  down: ["critical", "keine Verbindung ins dn42"],
+  unknown: ["critical", "nicht erreichbar"],
+};
+
+function routerCard(router) {
+  const card = el("article", "peer");
+  const top = el("div", "row");
+  const name = el("div");
+  name.append(el("strong", "", router.name), el("span", "muted", `  ${router.location}`));
+  top.append(name, badge(...STATES[router.state]));
+  card.append(top);
+  if (!router.reachable) {
+    card.append(el("p", "muted", "Der Router liefert gerade keine Werte. Seine Peers können trotzdem verbunden sein."));
+    return card;
+  }
+  const main = router.peers.filter((p) => p.expected);
+  card.append(table(null, [
+    ["Hostname", router.host],
+    ["Peers verbunden", main.length ? `${main.filter((p) => p.up).length} von ${main.length}` : "noch keine eigenen"],
+    ["Netze im dn42", `${num(router.routes.ipv4)} IPv4, ${num(router.routes.ipv6)} IPv6`],
+    ["BIRD", router.bird ? "läuft" : "antwortet nicht"],
+    ["Routenprüfung (ROA)", router.rpki ? "aktiv" : "getrennt"],
+    [`DNS ${router.dns.name.split(".")[0]}`, router.dns.up ? "antwortet" : "antwortet nicht"],
+  ]));
+  return card;
+}
+
+// Peers unter dem Namen ihres Routers. Ohne eigene Peers steht dort der Text aus empty.
+function peerGroups(filter, empty) {
+  const nodes = [];
+  for (const router of data.routers) {
+    const peers = router.peers.filter(filter);
+    if (!peers.length && !empty) continue;
+    nodes.push(el("h3", "", `${router.name}, ${router.location}`));
+    if (peers.length) nodes.push(...peers.map((p) => peerCard(p, router.name)));
+    else nodes.push(el("p", "muted", router.reachable ? empty : "Keine Werte vom Router."));
+  }
+  return nodes;
 }
 
 function banner() {
@@ -215,20 +265,20 @@ function banner() {
 }
 
 function render() {
-  $("who").textContent = `${data.host} · AS${data.asn}`;
-  const main = data.peers.filter((p) => p.expected);
-  const other = data.peers.filter((p) => !p.expected);
-  $("tiles").replaceChildren(
-    tile("Peers verbunden", `${main.filter((p) => p.up).length} von ${main.length}`, data.bird ? "BIRD läuft" : "BIRD antwortet nicht"),
-    tile("Netze IPv4", num(data.routes.ipv4), "in der Routing-Tabelle"),
-    tile("Netze IPv6", num(data.routes.ipv6), "in der Routing-Tabelle"),
-    tile("Routenprüfung (ROA)", data.rpki ? "aktiv" : "getrennt", `${num(data.roas.ipv4 + data.roas.ipv6)} Einträge`),
-  );
-  $("active").replaceChildren(...main.map(peerCard));
-  $("others").replaceChildren(...other.map(peerCard));
+  $("who").textContent = `AS${data.asn} · ${data.routers.length} Router`;
+  $("routers").replaceChildren(...data.routers.map(routerCard));
+  $("links").replaceChildren(...data.links.map((l) => peerCard(l, "links")));
+  $("linksec").hidden = !data.links.length;
+  $("active").replaceChildren(...peerGroups((p) => p.expected, "Noch keine eigenen Peers, der Weg ins dn42 geht über den anderen Router."));
+  const other = peerGroups((p) => !p.expected);
+  $("others").replaceChildren(...other);
   $("othersec").hidden = !other.length;
-  $("dns").replaceChildren(dnsCard());
-  $("router").replaceChildren(routerCard());
+  $("dns").replaceChildren(...data.routers.map(dnsCard),
+    el("p", "muted note", "Anfragen zählen nur in vollen Stunden, ohne die eigenen Prüfungen dieser Seite."));
+  const web = data.dn42_web;
+  $("bird").replaceChildren(...data.routers.map(birdCard), el("p", "muted note", web.cert_expires
+    ? `Das Zertifikat für ${web.name} gilt bis ${new Date(web.cert_expires * 1000).toLocaleDateString("de-DE")}.`
+    : `${web.name} ist per HTTPS nicht erreichbar.`));
 }
 
 async function load() {
