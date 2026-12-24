@@ -15,6 +15,7 @@ Stand: 23.12.2026.
 | Zeit | chrony |
 | Updates | unattended-upgrades |
 | Firewall | nftables-Tabelle `inet dn42`, Dienst `dn42-firewall` |
+| Eigene Zonen | NSD als Docker-Container, siehe [dns.md](dns.md) |
 | DNS | systemd-resolved mit den Resolvern aus DHCP, keine `.dn42`-Auflösung |
 
 ## Zusammenspiel
@@ -45,6 +46,7 @@ Die Werte stehen auf dem Server in `/etc/sysctl.d/90-dn42.conf`, im Repo in
 | ASN | AS4242422449 |
 | IPv4-Netz | `172.22.124.16/28`, Router `172.22.124.17` |
 | IPv6-Netz | `fd5d:e0ef:e7e3::/48`, Router `fd5d:e0ef:e7e3::1` |
+| Dienste | `fd5d:e0ef:e7e3::53` (DNS), `172.22.124.19` und `fd5d:e0ef:e7e3::80` (Statusseite), Interface `dn42svc` |
 | Region-Community | `(64511, 1276)` |
 
 ## Peers

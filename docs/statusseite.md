@@ -1,6 +1,6 @@
 # Statusseite
 
-<https://dn24-status.t0biii.dev>
+<https://dn24-status.t0biii.dev>, im dn42 <http://status.t0biii.dn42>
 
 Zeigt, ob die Peers verbunden sind, wie viele Netze bekannt sind und ob die
 ROA-Prüfung läuft, dazu den Verlauf der letzten 24 Stunden.
@@ -9,6 +9,7 @@ ROA-Prüfung läuft, dazu den Verlauf der letzten 24 Stunden.
 birdc, wg -- collect.py (systemd-Timer, jede Minute) -- status.json
                                                             |
 Browser -- Cloudflare -- cloudflared (Docker) -- nginx (Docker)
+Browser im dn42 ------------------------------- nginx (Docker, eigener Container)
                                                             |
 birdc -r, ping, traceroute -- lg.py (systemd) -- Unix-Socket
 ```
@@ -46,6 +47,9 @@ Link-Local-Adressen der Peers, bei Traceroute die Router auf dem Weg.
 Limits: 10 Abfragen pro Minute und Besucher, insgesamt eine pro Sekunde (jeweils mit
 kleinem Puffer), höchstens 3 gleichzeitig. Einzelne Abfragen werden nicht protokolliert.
 
+Im dn42 gelten eigene Zähler mit denselben Werten. Weil dort jeder ein ganzes Netz hat,
+zählt ein Besucher pro `/24` und pro `/48`, mit höchstens zwei Abfragen gleichzeitig.
+
 Abschalten: `systemctl disable --now dn42-lg.socket dn42-lg.service`.
 
 ## Installieren
@@ -63,6 +67,21 @@ cd /opt/docker-status && docker compose up -d status
 
 Die Seite liegt dann auf `http://127.0.0.1:8090`. Vom eigenen Rechner aus geht es mit
 `ssh -L 8090:127.0.0.1:8090 <server>`.
+
+## Zugang aus dem dn42
+
+Der Container `dn42status-dn42` zeigt dieselbe Seite unter `http://status.t0biii.dn42`
+(`172.22.124.19` und `fd5d:e0ef:e7e3::80`). Er ist vom öffentlichen Zugang getrennt, weil
+dort die Besucheradresse aus einem Header von Cloudflare kommt, den im dn42 jeder fälschen
+könnte. Änderungen an `nginx.conf` deshalb auch in `nginx-dn42.conf` nachziehen.
+
+Zuerst Adressen und Firewall nach [dns.md](dns.md#installieren) einrichten, dann:
+
+```sh
+cd /opt/docker-status && docker compose up -d dn42
+```
+
+Abschalten: `docker compose rm -sf dn42`.
 
 ## Cloudflare Tunnel
 

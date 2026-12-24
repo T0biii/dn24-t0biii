@@ -58,6 +58,11 @@ vor dem Netzwerk, und der erste Versuch zu StayRTR schlägt fehl.
 
 BIRD meldet beim Prüfen `Inferring function … return type`. Das ist nur ein Hinweis.
 
+## 7. DNS und Statusseite im dn42
+
+Am 24.12.2026 neu: DNS-Server für `t0biii.dn42` und die eigenen Netze, dazu die Statusseite
+unter `http://status.t0biii.dn42`. Einzelheiten und Rückweg in [dns.md](dns.md).
+
 ## Zurücknehmen
 
 Die Befehle gelten für die Punkte 1 bis 5. Das Backup enthält `max version 1;` nicht,

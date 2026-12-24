@@ -24,6 +24,35 @@ services:
                 max-size: "1m"
                 max-file: "2"
 
+    # Dieselbe Seite für Besucher aus dem dn42, ohne Cloudflare. Eigener Container, weil
+    # der obere dem Header CF-Connecting-IP vertraut und den hier jeder fälschen könnte.
+    dn42:
+        container_name: dn42status-dn42
+        image: nginxinc/nginx-unprivileged:stable-alpine-slim
+        restart: always
+        ports:
+            - "172.22.124.19:80:8080"
+            - "[fd5d:e0ef:e7e3::80]:80:8080"
+        volumes:
+            - ./nginx-dn42.conf:/etc/nginx/conf.d/default.conf:ro
+            - ./site:/srv/site:ro
+            - /var/lib/dn42-status/public:/srv/data:ro
+            - /run/dn42-lg:/run/dn42-lg:ro
+        networks:
+            - dn42
+        read_only: true
+        tmpfs:
+            - /tmp
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        mem_limit: 64m
+        logging:
+            options:
+                max-size: "1m"
+                max-file: "2"
+
     tunnel:
         container_name: dn42status-tunnel
         image: cloudflare/cloudflared:latest
@@ -55,3 +84,12 @@ networks:
         ipam:
             config:
                 - subnet: 192.168.90.0/28
+    # Mit IPv6, damit nginx die echte Besucheradresse sieht
+    dn42:
+        enable_ipv6: true
+        driver_opts:
+            com.docker.network.bridge.name: br-dn42web
+        ipam:
+            config:
+                - subnet: 192.168.92.0/28
+                - subnet: fd5d:e0ef:e7e3:d080::/64

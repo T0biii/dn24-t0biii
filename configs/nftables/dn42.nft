@@ -6,6 +6,7 @@
 define WAN = "enp5s0"
 define PEERS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew" }
 define TUNNELS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew", "vm-home" }
+define SERVICES = { "br-dn42dns", "br-dn42web" }
 
 table inet dn42
 delete table inet dn42
@@ -26,6 +27,9 @@ table inet dn42 {
 		# dn42 und Internet nicht verbinden
 		iifname $TUNNELS oifname $WAN drop
 		iifname $WAN oifname $TUNNELS drop
+		# DNS und Statusseite (Docker) nur aus dem dn42, selbst bauen sie nichts auf
+		iifname $WAN oifname $SERVICES drop
+		iifname $SERVICES ct state new drop
 		# MSS an die Tunnel-MTU anpassen
 		oifname $TUNNELS tcp flags & (syn | rst) == syn tcp option maxseg size set rt mtu
 	}

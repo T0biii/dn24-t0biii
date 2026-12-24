@@ -1,0 +1,40 @@
+services:
+    nsd:
+        container_name: dn42dns
+        build:
+            context: .
+            pull: true
+        image: dn42-nsd
+        restart: always
+        # Nur auf der Adresse, die für ns1.t0biii.dn42 in der Registry steht
+        ports:
+            - "[fd5d:e0ef:e7e3::53]:53:5353/udp"
+            - "[fd5d:e0ef:e7e3::53]:53:5353/tcp"
+        volumes:
+            - ./nsd.conf:/etc/nsd/nsd.conf:ro
+            - ./zones:/etc/nsd/zones:ro
+        read_only: true
+        tmpfs:
+            - /tmp
+            - /var/db/nsd:mode=1777
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        mem_limit: 128m
+        logging:
+            options:
+                max-size: "1m"
+                max-file: "2"
+
+# Feste Netze: Docker nähme sonst Adressen aus dem dn42. Mit IPv6 im Netz sieht der
+# Container die echte Absenderadresse, sonst zählte das Antwortlimit alle zusammen.
+networks:
+    default:
+        enable_ipv6: true
+        driver_opts:
+            com.docker.network.bridge.name: br-dn42dns
+        ipam:
+            config:
+                - subnet: 192.168.91.0/28
+                - subnet: fd5d:e0ef:e7e3:d053::/64
