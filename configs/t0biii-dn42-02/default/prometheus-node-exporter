@@ -1,0 +1,2 @@
+# Nur auf der dn42-Adresse, die Firewall lässt nur Router 1 durch den Tunnel zu
+ARGS="--web.listen-address=172.22.124.30:9100 --collector.disable-defaults --collector.cpu --collector.meminfo --collector.loadavg --collector.filesystem --collector.filesystem.mount-points-include=^/$ --collector.diskstats --collector.netdev --collector.netdev.device-exclude=^lo$ --collector.conntrack --collector.pressure --collector.stat --collector.time --collector.uname --collector.textfile --collector.textfile.directory=/var/lib/dn42-metrics"

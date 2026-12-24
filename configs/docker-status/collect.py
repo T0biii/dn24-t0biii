@@ -255,7 +255,7 @@ def main():
             lambda p: ping(p["neighbor"]) if "%" in p.get("neighbor", "") and p["info"].startswith("Established") else None,
             protos.values())))
 
-    dns_conf, web_conf = conf["dns"], conf["dn42_web"]
+    dns_conf, web_conf = conf["dns"], conf.get("dn42_web")
     old_dns = state.get("dns", {})
     raw = nsd_stats(dns_conf["control"])
     delta = dns_delta(raw, old_dns, old_dns.get("checks", 0))
@@ -282,7 +282,7 @@ def main():
             for key, value in counts.items():
                 sums[key] = sums.get(key, 0) + value
     full_hours = sum(1 for h in hours if h[0] != hour)
-    cert = cert_expiry(web_conf["address"], web_conf["name"], web_conf["ca"])
+    cert = cert_expiry(web_conf["address"], web_conf["name"], web_conf["ca"]) if web_conf else None
 
     since, history, peers = {}, {}, []
     for peer in conf["peers"]:
@@ -337,7 +337,7 @@ def main():
             **{group: {k.removeprefix(f"num.{group}."): v for k, v in sums.items() if k.startswith(f"num.{group}.")}
                for group in ("type", "rcode")},
         },
-        "dn42_web": {"name": web_conf["name"], "cert_expires": cert},
+        "dn42_web": {"name": web_conf and web_conf["name"], "cert_expires": cert},
     })
     write_json(state_dir / "metrics.json", {
         "generated": ts, "bird": bird, "origins": len(origins),

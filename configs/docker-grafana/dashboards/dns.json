@@ -28,14 +28,14 @@
       ],
       "title": "dn42",
       "asDropdown": false,
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": true
     }
   ],
   "panels": [
     {
       "type": "row",
-      "title": "ns1.t0biii.dn42 (öffentlich im dn42)",
+      "title": "ns1.t0biii.dn42 (öffentlich im dn42, Router 1)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -61,7 +61,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_dns_up{server=\"ns1\"}",
+          "expr": "dn42_dns_up{instance=\"t0biii-dn42-01\",server=\"ns1\"}",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -77,8 +77,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#eb6263",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
               },
               {
                 "color": "#0aac23",
@@ -141,7 +145,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_dns_resolvable",
+          "expr": "dn42_dns_resolvable{instance=\"t0biii-dn42-01\"}",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -157,8 +161,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#eb6263",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
               },
               {
                 "color": "#0aac23",
@@ -209,7 +217,7 @@
     {
       "type": "stat",
       "title": "Anfragen (24 h)",
-      "description": "Ohne die Prüfungen der Statusseite",
+      "description": "Ohne die eigenen Prüfungen",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics"
@@ -221,7 +229,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "clamp_min(sum(increase(dn42_dns_queries_total{server=\"ns1\"}[24h])) - sum(increase(dn42_dns_own_checks_total[24h])), 0)",
+          "expr": "clamp_min(sum(increase(dn42_dns_queries_total{instance=\"t0biii-dn42-01\",server=\"ns1\"}[24h])) - sum(increase(dn42_dns_own_checks_total{instance=\"t0biii-dn42-01\"}[24h])), 0)",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -284,7 +292,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum(dn42_dns_records)",
+          "expr": "sum(dn42_dns_records{instance=\"t0biii-dn42-01\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -346,7 +354,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "count(dn42_dns_records)",
+          "expr": "count(dn42_dns_records{instance=\"t0biii-dn42-01\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -408,7 +416,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_web_cert_expires_seconds-time()",
+          "expr": "dn42_web_cert_expires_seconds{instance=\"t0biii-dn42-01\"}-time()",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -467,7 +475,7 @@
     {
       "type": "timeseries",
       "title": "Anfragen in 10 Minuten",
-      "description": "Ohne die Prüfungen der Statusseite",
+      "description": "Ohne die eigenen Prüfungen",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics"
@@ -479,7 +487,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "clamp_min(sum(increase(dn42_dns_queries_total{server=\"ns1\"}[10m])) - sum(increase(dn42_dns_own_checks_total[10m])), 0)",
+          "expr": "clamp_min(sum(increase(dn42_dns_queries_total{instance=\"t0biii-dn42-01\",server=\"ns1\"}[10m])) - sum(increase(dn42_dns_own_checks_total{instance=\"t0biii-dn42-01\"}[10m])), 0)",
           "legendFormat": "Anfragen",
           "instant": false,
           "range": true
@@ -550,7 +558,7 @@
     {
       "type": "bargauge",
       "title": "Anfragen nach Typ im Zeitraum",
-      "description": "SOA enthält die 3 Prüfungen der Statusseite pro Minute",
+      "description": "SOA enthält die 3 eigenen Prüfungen pro Minute",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics"
@@ -562,7 +570,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (type) (increase(dn42_dns_queries_by_type_total{server=\"ns1\"}[$__range])) > 0",
+          "expr": "sum by (type) (increase(dn42_dns_queries_by_type_total{instance=\"t0biii-dn42-01\",server=\"ns1\"}[$__range])) > 0",
           "legendFormat": "{{type}}",
           "instant": true,
           "range": false
@@ -621,7 +629,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (rcode) (increase(dn42_dns_answers_total{server=\"ns1\"}[$__range])) > 0",
+          "expr": "sum by (rcode) (increase(dn42_dns_answers_total{instance=\"t0biii-dn42-01\",server=\"ns1\"}[$__range])) > 0",
           "legendFormat": "{{rcode}}",
           "instant": true,
           "range": false
@@ -680,7 +688,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "max by (zone) (dn42_dns_records)",
+          "expr": "max by (zone) (dn42_dns_records{instance=\"t0biii-dn42-01\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -745,7 +753,7 @@
     },
     {
       "type": "row",
-      "title": "Eigener Resolver fürs Handy (nur Summen, keine Namen)",
+      "title": "ns2.t0biii.dn42 (öffentlich im dn42, Router Wien)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -771,7 +779,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_dns_up{server=\"resolver\"}",
+          "expr": "dn42_dns_up{instance=\"t0biii-dn42-02\",server=\"ns2\"}",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -787,8 +795,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#eb6263",
+                "color": "#8a8a8a",
                 "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
               },
               {
                 "color": "#0aac23",
@@ -838,6 +850,653 @@
     },
     {
       "type": "stat",
+      "title": "Auflösbar",
+      "description": "Ob Resolver im dn42 die Domain auflösen, laut Prüfung der Statusseite",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "dn42_dns_resolvable{instance=\"t0biii-dn42-02\"}",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#8a8a8a",
+                "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
+              },
+              {
+                "color": "#0aac23",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "ja",
+                  "color": "#0aac23"
+                },
+                "0": {
+                  "text": "nein",
+                  "color": "#eb6263"
+                }
+              }
+            }
+          ],
+          "noValue": "keine Daten"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "id": 14
+    },
+    {
+      "type": "stat",
+      "title": "Anfragen (24 h)",
+      "description": "Ohne die eigenen Prüfungen",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "clamp_min(sum(increase(dn42_dns_queries_total{instance=\"t0biii-dn42-02\",server=\"ns2\"}[24h])) - sum(increase(dn42_dns_own_checks_total{instance=\"t0biii-dn42-02\"}[24h])), 0)",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "keine Daten",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "id": 15
+    },
+    {
+      "type": "stat",
+      "title": "Records",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "sum(dn42_dns_records{instance=\"t0biii-dn42-02\"})",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "keine Daten"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "id": 16
+    },
+    {
+      "type": "stat",
+      "title": "Zonen",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "count(dn42_dns_records{instance=\"t0biii-dn42-02\"})",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "keine Daten"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "id": 17
+    },
+    {
+      "type": "timeseries",
+      "title": "Anfragen in 10 Minuten",
+      "description": "Ohne die eigenen Prüfungen",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "clamp_min(sum(increase(dn42_dns_queries_total{instance=\"t0biii-dn42-02\",server=\"ns2\"}[10m])) - sum(increase(dn42_dns_own_checks_total{instance=\"t0biii-dn42-02\"}[10m])), 0)",
+          "legendFormat": "Anfragen",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": 180000,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Anfragen"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "id": 18
+    },
+    {
+      "type": "bargauge",
+      "title": "Anfragen nach Typ im Zeitraum",
+      "description": "SOA enthält die 3 eigenen Prüfungen pro Minute",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "sum by (type) (increase(dn42_dns_queries_by_type_total{instance=\"t0biii-dn42-02\",server=\"ns2\"}[$__range])) > 0",
+          "legendFormat": "{{type}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "keine Anfragen",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "showUnfilled": false,
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 16,
+        "maxVizHeight": 28,
+        "valueMode": "text",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 6,
+        "h": 8
+      },
+      "id": 19
+    },
+    {
+      "type": "bargauge",
+      "title": "Antworten im Zeitraum",
+      "description": "NOERROR = beantwortet, REFUSED = fremde Zone abgelehnt",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "sum by (rcode) (increase(dn42_dns_answers_total{instance=\"t0biii-dn42-02\",server=\"ns2\"}[$__range])) > 0",
+          "legendFormat": "{{rcode}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "keine Anfragen",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "showUnfilled": false,
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 16,
+        "maxVizHeight": 28,
+        "valueMode": "text",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 24,
+        "w": 6,
+        "h": 8
+      },
+      "id": 20
+    },
+    {
+      "type": "table",
+      "title": "Records je Zone",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "max by (zone) (dn42_dns_records{instance=\"t0biii-dn42-02\"})",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "zone": "Name",
+              "Value": "Records"
+            },
+            "indexByName": {
+              "zone": 0,
+              "Value": 1
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          },
+          "noValue": "–"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Records"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 6
+      },
+      "id": 21
+    },
+    {
+      "type": "row",
+      "title": "Eigener Resolver auf Router 1 (nur Summen, keine Namen)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 1
+      },
+      "id": 22
+    },
+    {
+      "type": "stat",
+      "title": "Status",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "expr": "dn42_dns_up{instance=\"t0biii-dn42-01\",server=\"resolver\"}",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#8a8a8a",
+                "value": null
+              },
+              {
+                "color": "#eb6263",
+                "value": 0
+              },
+              {
+                "color": "#0aac23",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "läuft",
+                  "color": "#0aac23"
+                },
+                "0": {
+                  "text": "aus",
+                  "color": "#eb6263"
+                }
+              }
+            }
+          ],
+          "noValue": "keine Daten"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 4,
+        "h": 4
+      },
+      "id": 23
+    },
+    {
+      "type": "stat",
       "title": "Anfragen (24 h)",
       "description": "",
       "datasource": {
@@ -851,7 +1510,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum(increase(dn42_dns_queries_total{server=\"resolver\"}[24h]))",
+          "expr": "sum(increase(dn42_dns_queries_total{instance=\"t0biii-dn42-01\",server=\"resolver\"}[24h]))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -893,11 +1552,11 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 20,
+        "y": 39,
         "w": 5,
         "h": 4
       },
-      "id": 14
+      "id": 24
     },
     {
       "type": "stat",
@@ -914,7 +1573,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "100*sum(increase(dn42_resolver_cache_hits_total[$__range]))/(sum(increase(dn42_dns_queries_total{server=\"resolver\"}[$__range]))>0)",
+          "expr": "100*sum(increase(dn42_resolver_cache_hits_total{instance=\"t0biii-dn42-01\"}[$__range]))/(sum(increase(dn42_dns_queries_total{instance=\"t0biii-dn42-01\",server=\"resolver\"}[$__range]))>0)",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -956,11 +1615,11 @@
       },
       "gridPos": {
         "x": 9,
-        "y": 20,
+        "y": 39,
         "w": 5,
         "h": 4
       },
-      "id": 15
+      "id": 25
     },
     {
       "type": "stat",
@@ -977,7 +1636,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "dn42_resolver_recursion_seconds{stat=\"median\"}",
+          "expr": "dn42_resolver_recursion_seconds{instance=\"t0biii-dn42-01\",stat=\"median\"}",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -1018,11 +1677,11 @@
       },
       "gridPos": {
         "x": 14,
-        "y": 20,
+        "y": 39,
         "w": 5,
         "h": 4
       },
-      "id": 16
+      "id": 26
     },
     {
       "type": "stat",
@@ -1039,7 +1698,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum(increase(dn42_resolver_dnssec_total{result=\"bogus\"}[$__range]))",
+          "expr": "sum(increase(dn42_resolver_dnssec_total{instance=\"t0biii-dn42-01\",result=\"bogus\"}[$__range]))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false
@@ -1085,11 +1744,11 @@
       },
       "gridPos": {
         "x": 19,
-        "y": 20,
+        "y": 39,
         "w": 5,
         "h": 4
       },
-      "id": 17
+      "id": 27
     },
     {
       "type": "timeseries",
@@ -1106,7 +1765,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum(increase(dn42_resolver_cache_hits_total[10m]))",
+          "expr": "sum(increase(dn42_resolver_cache_hits_total{instance=\"t0biii-dn42-01\"}[10m]))",
           "legendFormat": "Aus dem Cache",
           "instant": false,
           "range": true
@@ -1117,7 +1776,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum(increase(dn42_resolver_cache_misses_total[10m]))",
+          "expr": "sum(increase(dn42_resolver_cache_misses_total{instance=\"t0biii-dn42-01\"}[10m]))",
           "legendFormat": "Selbst aufgelöst",
           "instant": false,
           "range": true
@@ -1194,11 +1853,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 43,
         "w": 12,
         "h": 8
       },
-      "id": 18
+      "id": 28
     },
     {
       "type": "bargauge",
@@ -1215,7 +1874,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (type) (increase(dn42_dns_queries_by_type_total{server=\"resolver\"}[$__range])) > 0",
+          "expr": "sum by (type) (increase(dn42_dns_queries_by_type_total{instance=\"t0biii-dn42-01\",server=\"resolver\"}[$__range])) > 0",
           "legendFormat": "{{type}}",
           "instant": true,
           "range": false
@@ -1253,11 +1912,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 43,
         "w": 6,
         "h": 8
       },
-      "id": 19
+      "id": 29
     },
     {
       "type": "bargauge",
@@ -1274,7 +1933,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (rcode) (increase(dn42_dns_answers_total{server=\"resolver\"}[$__range])) > 0",
+          "expr": "sum by (rcode) (increase(dn42_dns_answers_total{instance=\"t0biii-dn42-01\",server=\"resolver\"}[$__range])) > 0",
           "legendFormat": "{{rcode}}",
           "instant": true,
           "range": false
@@ -1312,11 +1971,11 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 24,
+        "y": 43,
         "w": 6,
         "h": 8
       },
-      "id": 20
+      "id": 30
     }
   ]
 }

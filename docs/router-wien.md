@@ -7,13 +7,17 @@ Zweiter dn42-Router, eingerichtet am 24.12.2026. Er nutzt ASN und Netze von
 
 | | |
 |---|---|
-| Betriebssystem | Debian 13, virtuelle Maschine unter Incus, 2 Kerne, 2 GB RAM |
+| Betriebssystem | Debian 13, virtuelle Maschine unter Incus, 2 Kerne, 4 GB RAM |
 | Adressen | `172.22.124.30`, `fd5d:e0ef:e7e3::30` (Router), `fd5d:e0ef:e7e3::54` (DNS), Interface `dn42svc` |
 | Region-Community | `(64511, 1040)`, Österreich |
-| Pakete | `bird2`, `wireguard-tools`, `nftables`, `stayrtr`, `nsd`, `chrony`, `openssh-server` |
+| Pakete | `bird2`, `wireguard-tools`, `nftables`, `stayrtr`, `nsd`, `prometheus-node-exporter`, `chrony`, `openssh-server` |
 
-Anders als auf Router 1 kommt alles aus Debian, ohne Docker. So erfasst
-`unattended-upgrades` auch StayRTR und NSD.
+Anders als auf Router 1 kommen alle Router-Dienste aus Debian statt aus Containern. So
+erfasst `unattended-upgrades` auch StayRTR und NSD.
+
+Docker ist nur für den Peerfinder installiert und darf die Firewall nicht ändern:
+`/etc/docker/daemon.json` schaltet Bridge, iptables und Forwarding ab. Container laufen
+deshalb nur mit `network_mode: host`, und ihre Ports sperrt nur `/etc/nftables-dn42.nft`.
 
 ## Tunnel zwischen den Routern
 
@@ -50,6 +54,8 @@ Alle unter [configs/t0biii-dn42-02](../configs/t0biii-dn42-02):
 | `sysctl.d/` | `/etc/sysctl.d/` |
 | `default/stayrtr` | `/etc/default/stayrtr` |
 | `nsd/dn42.conf` | `/etc/nsd/nsd.conf.d/dn42.conf` |
+| `default/prometheus-node-exporter` | `/etc/default/prometheus-node-exporter` |
+| `metrics/peers.json`, dazu [collect.py](../configs/docker-status/collect.py) und [metrics.py](../configs/docker-grafana/metrics.py) von Router 1 | `/opt/dn42-metrics/` |
 | `ssh/00-keys-only.conf` | `/etc/ssh/sshd_config.d/` |
 
 ## Neuer Peer in Wien
@@ -58,13 +64,17 @@ Wie in [betrieb.md](betrieb.md#neuer-peer), mit diesen Unterschieden:
 
 - Ports ab 42203.
 - In `/etc/nftables-dn42.nft` den Namen in den Sets `peers` und `tunnels` eintragen.
-- Statusseite und Grafana kennen Wien noch nicht.
+- Statt der Statusseite den Peer in `/opt/dn42-metrics/peers.json` eintragen, dann zeigt ihn
+  [Grafana](grafana.md) mit Namen. Die Statusseite kennt Wien noch nicht.
 
 ## DNS
 
 NSD antwortet als `ns2.t0biii.dn42` und holt die Zonen per AXFR von `ns1` auf Router 1.
 Änderungen also nur [dort](dns.md#namen-ändern) machen. `ns1` gibt die Zonen nur an
 `fd5d:e0ef:e7e3::54` heraus (`provide-xfr`).
+
+NSD schreibt die Zonen nach spätestens einer Minute nach `/var/lib/nsd` (`zonefiles-write`).
+So antwortet `ns2` nach einem Neustart auch, wenn Router 1 nicht erreichbar ist.
 
 `ns1` meldet Änderungen nicht (kein NOTIFY). Wien fragt deshalb stündlich nach
 (`max-refresh-time`). Sofort holen und prüfen:
@@ -74,3 +84,30 @@ sudo nsd-control force_transfer
 sudo nsd-control zonestatus
 dig @fd5d:e0ef:e7e3::54 t0biii.dn42 SOA
 ```
+
+## Messwerte für Grafana
+
+Router 1 fragt alle 30 Sekunden `172.22.124.30:9100` durch den Tunnel ab, mit der Adresse
+`172.22.124.17`. Nur das lässt die Firewall zu, für Peers und Internet ist der Port zu.
+Gesammelt wird wie auf Router 1, siehe [grafana.md](grafana.md#aufbau).
+
+Installieren, als root im Repo. Config und Firewall kommen vor dem Paket, damit der
+Exporter nie auf allen Adressen lauscht:
+
+```sh
+W=configs/t0biii-dn42-02
+cp $W/nftables/dn42.nft /etc/nftables-dn42.nft && systemctl restart dn42-firewall
+cp $W/default/prometheus-node-exporter /etc/default/
+cp -r $W/systemd/prometheus-node-exporter.service.d /etc/systemd/system/
+apt install --no-install-recommends -o Dpkg::Options::=--force-confold prometheus-node-exporter
+
+install -d /opt/dn42-metrics
+cp configs/docker-status/collect.py configs/docker-grafana/metrics.py $W/metrics/peers.json /opt/dn42-metrics/
+cp $W/systemd/dn42-status.* $W/systemd/dn42-metrics.* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now dn42-status.timer dn42-metrics.timer
+systemctl start dn42-status dn42-metrics
+```
+
+Prüfen: `head /var/lib/dn42-metrics/dn42.prom` und
+`curl -s http://172.22.124.30:9100/metrics | grep dn42_dns_up`.

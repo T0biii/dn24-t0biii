@@ -15,7 +15,30 @@
   },
   "graphTooltip": 1,
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "router",
+        "label": "Router",
+        "type": "custom",
+        "query": "Router 1 : t0biii-dn42-01,Router Wien : t0biii-dn42-02",
+        "current": {
+          "text": "Router 1",
+          "value": "t0biii-dn42-01"
+        },
+        "options": [
+          {
+            "text": "Router 1",
+            "value": "t0biii-dn42-01",
+            "selected": true
+          },
+          {
+            "text": "Router Wien",
+            "value": "t0biii-dn42-02",
+            "selected": false
+          }
+        ]
+      }
+    ]
   },
   "annotations": {
     "list": []
@@ -28,7 +51,7 @@
       ],
       "title": "dn42",
       "asDropdown": false,
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": true
     }
   ],
@@ -48,7 +71,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "max by (peer) (time()-dn42_wireguard_handshake_seconds)",
+          "expr": "max by (peer) (time()-dn42_wireguard_handshake_seconds{instance=\"$router\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -60,7 +83,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (increase(dn42_wireguard_receive_bytes_total[$__range]))",
+          "expr": "sum by (peer) (increase(dn42_wireguard_receive_bytes_total{instance=\"$router\"}[$__range]))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -72,7 +95,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (increase(dn42_wireguard_transmit_bytes_total[$__range]))",
+          "expr": "sum by (peer) (increase(dn42_wireguard_transmit_bytes_total{instance=\"$router\"}[$__range]))",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -84,7 +107,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (dn42_wireguard_receive_bytes_total)",
+          "expr": "sum by (peer) (dn42_wireguard_receive_bytes_total{instance=\"$router\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -96,7 +119,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (dn42_wireguard_transmit_bytes_total)",
+          "expr": "sum by (peer) (dn42_wireguard_transmit_bytes_total{instance=\"$router\"})",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -262,7 +285,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (rate(dn42_wireguard_receive_bytes_total[$__rate_interval]))*8",
+          "expr": "sum by (peer) (rate(dn42_wireguard_receive_bytes_total{instance=\"$router\"}[$__rate_interval]))*8",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true
@@ -289,6 +312,51 @@
           "min": 0
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Router 1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d8d8d8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Router Wien"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d8d8d8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a8a"
+                }
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -479,7 +547,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "sum by (peer) (rate(dn42_wireguard_transmit_bytes_total[$__rate_interval]))*8",
+          "expr": "sum by (peer) (rate(dn42_wireguard_transmit_bytes_total{instance=\"$router\"}[$__rate_interval]))*8",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true
@@ -506,6 +574,51 @@
           "min": 0
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Router 1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d8d8d8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Router Wien"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d8d8d8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a8a"
+                }
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -684,7 +797,7 @@
     {
       "type": "timeseries",
       "title": "Alter des letzten Handshakes",
-      "description": "Ohne Handy",
+      "description": "Ohne eigene Geräte",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics"
@@ -696,7 +809,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "expr": "time()-dn42_wireguard_handshake_seconds{interface!~\"handy|pc\"}",
+          "expr": "time()-dn42_wireguard_handshake_seconds{instance=\"$router\",interface!~\"handy|pc\"}",
           "legendFormat": "{{peer}}",
           "instant": false,
           "range": true
@@ -723,6 +836,51 @@
           "min": 0
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Router 1"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d8d8d8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Router Wien"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d8d8d8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pc"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a8a"
+                }
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",

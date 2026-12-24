@@ -68,7 +68,7 @@ Einzelheiten in [dns.md](dns.md), [statusseite.md](statusseite.md) und [geraete.
 
 Am 24.12.2026 neu: Grafana mit Verlauf über 90 Tage, nur von eigenen Geräten erreichbar.
 Der eigene Resolver zählt dafür Anfragen, speichert aber keine Namen.
-Einzelheiten in [grafana.md](grafana.md).
+Einzelheiten in [grafana.md](grafana.md). Seit dem Abend zeigt es auch den Router in Wien.
 
 ## 9. Tunnel für den PC
 

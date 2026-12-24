@@ -2,8 +2,11 @@
 """Schreibt die dn42-Werte als Metriken für node-exporter (Textfile Collector).
 
 BIRD, WireGuard und NSD fragt schon collect.py der Statusseite ab, hier wird nur dessen
-metrics.json umgewandelt. Dazu kommen der eigene Resolver und die Container.
+metrics.json umgewandelt. Dazu kommen CPU und Speicher der Dienste, und wo Docker
+installiert ist, der eigene Resolver und die Container.
 Vom Resolver werden nur Summen gelesen, nie abgefragte Namen.
+
+Aufruf: metrics.py metrics.json peers.json ziel.prom [systemd-Dienst ...]
 """
 import json
 import os
@@ -14,6 +17,7 @@ from pathlib import Path
 
 MAX_AGE = 180  # ältere Werte weglassen, dann zeigt Grafana eine Lücke statt alter Zahlen
 CGROUP = Path("/sys/fs/cgroup/system.slice")
+DOCKER = "/usr/bin/docker"
 
 lines, seen = [], set()
 
@@ -53,7 +57,10 @@ def answers(stats, server, prefix):
             total("dn42_dns_answers_total", value, server=server, rcode=key[len(prefix):])
 
 
-def status(data, peers):
+def status(data, conf):
+    # "internal" sind eigene Verbindungen, die nicht auf die Statusseite gehören
+    peers = conf["peers"] + conf.get("internal", [])
+    dns = conf["dns"]["name"].split(".")[0]
     by_proto = {proto: p for p in peers for proto in p["protocols"]}
     by_iface = {p["interface"]: p for p in peers if p.get("interface")}
 
@@ -95,21 +102,21 @@ def status(data, peers):
         total("dn42_wireguard_transmit_bytes_total", w["tx_bytes"], **who)
 
     nsd = data.get("nsd") or {}
-    add("dn42_dns_up", nsd.get("up", False), server="ns1")
+    add("dn42_dns_up", nsd.get("up", False), server=dns)
     add("dn42_dns_resolvable", nsd.get("resolvable"))
     stats = nsd.get("stats") or {}
-    total("dn42_dns_queries_total", stats.get("num.queries"), server="ns1")
+    total("dn42_dns_queries_total", stats.get("num.queries"), server=dns)
     total("dn42_dns_own_checks_total", nsd.get("own_checks"))
-    total("dn42_dns_dropped_total", stats.get("num.dropped"), server="ns1")
-    query_types(stats, "ns1", "num.type.")
-    answers(stats, "ns1", "num.rcode.")
+    total("dn42_dns_dropped_total", stats.get("num.dropped"), server=dns)
+    query_types(stats, dns, "num.type.")
+    answers(stats, dns, "num.rcode.")
     for zone, count in (nsd.get("records") or {}).items():
         add("dn42_dns_records", count, zone=zone)
     add("dn42_web_cert_expires_seconds", (data.get("dn42_web") or {}).get("cert_expires"))
 
 
 def resolver():
-    out = run("/usr/bin/docker", "exec", "dn42resolver", "unbound-control", "stats_noreset")
+    out = run(DOCKER, "exec", "dn42resolver", "unbound-control", "stats_noreset")
     stats = {}
     for line in out.splitlines():
         key, _, value = line.partition("=")
@@ -131,37 +138,45 @@ def resolver():
     answers(stats, "resolver", "num.answer.rcode.")
 
 
+def usage(name, group, up=None):
+    """CPU und Speicher aus der cgroup eines Containers oder Dienstes."""
+    try:
+        cpu = dict(row.split() for row in (group / "cpu.stat").read_text().splitlines())
+        memory = int((group / "memory.current").read_text())
+        limit = (group / "memory.max").read_text().strip()
+    except OSError:
+        add("dn42_container_up", bool(up), name=name)
+        return
+    add("dn42_container_up", up is not False, name=name)
+    total("dn42_container_cpu_seconds_total", int(cpu["usage_usec"]) / 1e6, name=name)
+    add("dn42_container_memory_bytes", memory, name=name)
+    add("dn42_container_memory_limit_bytes", None if limit == "max" else int(limit), name=name)
+
+
 def containers():
-    out = run("/usr/bin/docker", "ps", "-a", "--no-trunc", "--format", "{{.ID}} {{.Names}} {{.State}}")
+    out = run(DOCKER, "ps", "-a", "--no-trunc", "--format", "{{.ID}} {{.Names}} {{.State}}")
     for line in out.splitlines():
         cid, name, state = line.split()
-        if not name.startswith("dn42"):
-            continue
-        add("dn42_container_up", state == "running", name=name)
-        group = CGROUP / f"docker-{cid}.scope"
-        try:
-            cpu = dict(row.split() for row in (group / "cpu.stat").read_text().splitlines())
-            memory = int((group / "memory.current").read_text())
-            limit = (group / "memory.max").read_text().strip()
-        except OSError:
-            continue  # läuft nicht
-        total("dn42_container_cpu_seconds_total", int(cpu["usage_usec"]) / 1e6, name=name)
-        add("dn42_container_memory_bytes", memory, name=name)
-        add("dn42_container_memory_limit_bytes", None if limit == "max" else int(limit), name=name)
+        if name.startswith("dn42"):
+            usage(name, CGROUP / f"docker-{cid}.scope", state == "running")
+        if name == "dn42resolver":
+            resolver()
 
 
 def main():
     source, peers_file, target = map(Path, sys.argv[1:4])
     try:
         data = json.loads(source.read_text())
-        peers = json.loads(peers_file.read_text())["peers"]
+        conf = json.loads(peers_file.read_text())
         add("dn42_collect_timestamp_seconds", data["generated"])
         if time.time() - data["generated"] < MAX_AGE:
-            status(data, peers)
+            status(data, conf)
     except (OSError, ValueError) as err:
         print(f"{source}: {err}", file=sys.stderr)
-    resolver()
-    containers()
+    for unit in sys.argv[4:]:
+        usage(unit, CGROUP / f"{unit}.service")
+    if Path(DOCKER).exists():
+        containers()
     # Prometheus will alle Zeilen einer Metrik am Stück
     lines.sort(key=lambda s: (s.split()[2] if s[0] == "#" else s.split("{")[0], s[0] != "#"))
     tmp = target.with_name(target.name + ".tmp")
