@@ -28,11 +28,59 @@ function when(value) {
   return new Date(value).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
 }
 
+function duration(sec) {
+  const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60;
+  if (d) return `${d} ${d === 1 ? "Tag" : "Tage"}, ${h} h`;
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+
+const stamp = (ts) => when(new Date(ts * 1000).toISOString());
 const time = (ts) => new Date(ts * 1000).toLocaleTimeString("de-DE", { timeStyle: "short" });
 
 function icon(level) {
   const node = el("span", "icon", ICONS[level]);
   node.setAttribute("aria-hidden", "true");
+  return node;
+}
+
+function badge(level, text) {
+  const node = el("span", `state ${level}`);
+  node.append(icon(level), el("span", "", text));
+  return node;
+}
+
+function table(head, rows) {
+  const node = el("table");
+  if (head) {
+    const tr = el("tr");
+    tr.append(...head.map((h) => {
+      const th = el(h ? "th" : "td", "", h);
+      if (h) th.scope = "col";
+      return th;
+    }));
+    const thead = el("thead");
+    thead.append(tr);
+    node.append(thead);
+  }
+  const body = el("tbody");
+  for (const [label, ...cells] of rows) {
+    const tr = el("tr");
+    const th = el("th", "", label);
+    th.scope = "row";
+    tr.append(th, ...cells.map((c) => el("td", "", c)));
+    body.append(tr);
+  }
+  node.append(body);
+  return node;
+}
+
+const opened = new Set(); // aufgeklappte Details bleiben beim Neuladen der Daten offen
+
+function details(key, title, ...content) {
+  const node = el("details");
+  node.open = opened.has(key);
+  node.addEventListener("toggle", () => (node.open ? opened.add(key) : opened.delete(key)));
+  node.append(el("summary", "muted", title), ...content);
   return node;
 }
 
@@ -69,13 +117,11 @@ function peerCard(peer) {
   const top = el("div", "row");
   const name = el("div");
   name.append(el("strong", "", peer.name), el("span", "muted", `  ${peer.location} · AS${peer.asn}`));
-  const state = el("span", `state ${level}`);
-  state.append(icon(level), el("span", "", peer.up ? "verbunden" : "nicht verbunden"));
-  top.append(name, state);
+  top.append(name, badge(level, peer.up ? "verbunden" : "nicht verbunden"));
 
   const facts = [];
   if (peer.since) facts.push(`BGP seit ${when(peer.since)}`);
-  if (peer.routes) facts.push(`Routen: ${num(peer.routes.ipv4)} IPv4, ${num(peer.routes.ipv6)} IPv6`);
+  if (peer.latency !== null) facts.push(`Latenz ${num(peer.latency)} ms`);
   if (peer.handshake !== null) facts.push(`Tunnel-Handshake ${ago(peer.handshake)}`);
   else if (peer.tunnel === false) facts.push("Kein Tunnel-Handshake");
 
@@ -85,6 +131,56 @@ function peerCard(peer) {
   card.append(top);
   if (facts.length) card.append(el("p", "muted", facts.join(" · ")));
   card.append(chart, foot);
+  if (peer.routes) {
+    const { ipv4, ipv6 } = peer.routes;
+    const row = (label, key) => [label, num(ipv4[key]), num(ipv6[key])];
+    card.append(details(peer.name, `Routen: ${num(ipv4.imported)} IPv4, ${num(ipv6.imported)} IPv6`,
+      table(["", "IPv4", "IPv6"], [
+        row("Angenommen", "imported"),
+        row("Davon als bester Weg genutzt", "preferred"),
+        row("An den Peer weitergegeben", "exported"),
+        row("Updates empfangen", "received"),
+        row("Updates vom Filter verworfen", "filtered"),
+      ]), el("p", "muted", "Updates zählen seit dem Aufbau der BGP-Session.")));
+  }
+  return card;
+}
+
+function dnsCard() {
+  const dns = data.dns;
+  const card = el("article", "peer");
+  const top = el("div", "row");
+  top.append(el("strong", "", dns.name), badge(dns.up ? "good" : "critical", dns.up ? "antwortet" : "antwortet nicht"));
+  const list = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, num(v)]);
+  card.append(top, table(null, [
+    ["Im dn42 auflösbar", dns.resolvable ? "ja" : "nein"],
+    ["Zonen", num(dns.zones)],
+    ["Einträge", num(dns.records)],
+    [dns.hours > 1 ? `Anfragen in ${dns.hours} Stunden` : "Anfragen in einer Stunde", dns.hours ? num(dns.queries) : "wird noch gezählt"],
+  ]));
+  if (dns.queries) {
+    card.append(details("dns", "Anfragen nach Typ und Antwort",
+      table(["Typ", "Anfragen"], list(dns.type)), table(["Antwort", "Anfragen"], list(dns.rcode))));
+  }
+  card.append(el("p", "muted", "Gezählt werden nur volle Stunden, ohne die eigenen Prüfungen dieser Seite."));
+  return card;
+}
+
+function routerCard() {
+  const bird = data.bird_info;
+  const card = el("article", "peer");
+  const top = el("div", "row");
+  top.append(el("strong", "", bird.version ? `BIRD ${bird.version}` : "BIRD"), badge(data.bird ? "good" : "critical", data.bird ? "läuft" : "antwortet nicht"));
+  const rows = [];
+  if (bird.router_id) rows.push(["Router-ID", bird.router_id]);
+  if (bird.boot) rows.push(["Läuft seit", `${stamp(bird.boot)} (${duration(data.generated - bird.boot)})`]);
+  if (bird.reconfigured) rows.push(["Config zuletzt geladen", stamp(bird.reconfigured)]);
+  if (bird.memory_bytes) rows.push(["Speicher", `${num(Math.round(bird.memory_bytes / 104857.6) / 10)} MB`]);
+  rows.push(["Sichtbare Netzbetreiber (AS)", num(data.origins)]);
+  rows.push(["ROA-Einträge", `${num(data.roas.ipv4)} IPv4, ${num(data.roas.ipv6)} IPv6`]);
+  const web = data.dn42_web;
+  rows.push([`HTTPS für ${web.name}`, web.cert_expires ? `gültig bis ${new Date(web.cert_expires * 1000).toLocaleDateString("de-DE")}` : "nicht erreichbar"]);
+  card.append(top, table(null, rows));
   return card;
 }
 
@@ -131,6 +227,8 @@ function render() {
   $("active").replaceChildren(...main.map(peerCard));
   $("others").replaceChildren(...other.map(peerCard));
   $("othersec").hidden = !other.length;
+  $("dns").replaceChildren(dnsCard());
+  $("router").replaceChildren(routerCard());
 }
 
 async function load() {

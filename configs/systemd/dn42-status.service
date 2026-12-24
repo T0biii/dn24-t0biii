@@ -4,7 +4,7 @@ After=bird.service
 
 [Service]
 Type=oneshot
-# bird darf den BIRD-Socket lesen, NET_ADMIN braucht "wg show"
+# bird darf die Sockets von BIRD und NSD lesen, NET_ADMIN braucht "wg show"
 User=bird
 Group=bird
 AmbientCapabilities=CAP_NET_ADMIN
@@ -20,5 +20,9 @@ PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+# Nur eigener DNS-Server und eigene Seite im dn42 (Adresse und Docker-Netz dahinter), ein
+# dn42-Resolver und Ping über die Tunnel
+IPAddressDeny=any
+IPAddressAllow=fd5d:e0ef:e7e3::53 fd5d:e0ef:e7e3:d053::/64 172.22.124.19 192.168.92.0/28 172.20.0.53 fe80::/10
 TimeoutStartSec=45
