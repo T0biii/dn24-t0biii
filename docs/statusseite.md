@@ -2,8 +2,9 @@
 
 <https://dn42-status.t0biii.dev>, im dn42 <https://status.t0biii.dn42> oder mit `http://`
 
-Zeigt den Zustand der Peers mit Verlauf über 24 Stunden, Routen und ROA-Prüfung, den
-DNS-Server für `t0biii.dn42` und Angaben zu BIRD.
+Zeigt für beide Router (`router-muc-1` und `router-vie-1`) den Zustand der Peers mit Verlauf
+über 24 Stunden, Routen und ROA-Prüfung, die DNS-Server für `t0biii.dn42` und Angaben zu
+BIRD, dazu die Verbindung zwischen den Routern.
 
 ```
 birdc, wg, NSD, ping -- collect.py (systemd-Timer, jede Minute) -- status.json
@@ -31,7 +32,7 @@ BIRD, WireGuard oder Docker.
 
 - **Peers:** Name, Standort, ASN, Zustand mit Zeitpunkt, Handshake, Latenz über den Tunnel,
   Routen (angenommen, bester Weg, weitergegeben), Updates (empfangen, verworfen)
-- **DNS:** ob `ns1.t0biii.dn42` antwortet und im dn42 auflösbar ist, Zahl der Zonen und
+- **DNS:** ob `ns1` und `ns2` antworten und `t0biii.dn42` im dn42 auflösbar ist, Zahl der Zonen und
   Einträge, Anfragen der letzten 24 vollen Stunden nach Typ und Antwort
 - **Router:** Hostname, ASN, Router-ID, BIRD-Version, Laufzeit, letztes Laden der Config,
   Speicher, sichtbare AS, ROA-Einträge, Ablauf des Zertifikats von `status.t0biii.dn42`
@@ -40,12 +41,28 @@ Nicht sichtbar: Endpoints, Ports, Schlüssel, Datenmengen, die Tunnel `vm-home`,
 und der eigene Resolver. Der Webserver schreibt kein Zugriffslog.
 
 Der Gesamtstatus ist „Eingeschränkt", wenn ein erwarteter Peer, die ROA-Prüfung, der
-DNS-Server oder die Seite im dn42 per HTTPS ausfällt.
+DNS-Server, einer der Router, ihre Verbindung oder die Seite im dn42 per HTTPS ausfällt.
 
-Die DNS-Zähler enthalten alle Anfragen an `ns1`, auch die von eigenen Geräten. Die
+Die DNS-Zähler enthalten alle Anfragen an `ns1` und `ns2`, auch die von eigenen Geräten. Die
 Prüfungen der Statusseite (drei pro Minute) sind abgezogen.
 
+## Router Wien
+
+`collect.py` liest jede Minute die [Messwerte](router-wien.md#messwerte-für-grafana), die Wien
+für Grafana unter `172.22.124.30:9100` bereitstellt. Eingestellt ist das in `peers.json` unter
+`remotes`. Übernommen werden nur BGP-Sessions, BIRD, Tabellen und `ns2`, keine Datenmengen.
+
+- Neue Peers in Wien erscheinen von selbst, sobald ihre BGP-Session angelegt ist. ASN und
+  Standort kommen aus `dn42_peer_info`, dafür braucht Wien `collect.py` und `metrics.py` ab
+  dieser Version. Ohne diese Werte fehlen nur die beiden Angaben.
+- Eigene BGP-Verbindungen in Wien, die nicht öffentlich sein sollen, müssen mit ihrem Namen in
+  `remotes` unter `internal` stehen.
+- Sind die Werte nicht abrufbar oder älter als 5 Minuten, steht Wien auf „nicht erreichbar"
+  und seine Peers auf „unbekannt". Router 1 wird davon unabhängig weiter angezeigt.
+
 ## Looking Glass
+
+Fragt nur Router 1 ab.
 
 | Abfrage | Befehl | Erlaubte Ziele |
 |---|---|---|

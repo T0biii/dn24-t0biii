@@ -1,4 +1,6 @@
 {
+  "name": "router-muc-1",
+  "location": "München",
   "host": "t0biii-dn42-01",
   "asn": 4242422449,
   "rpki_protocol": "rpki_dn42",
@@ -27,6 +29,17 @@
     {"name": "ANDREW-AS", "location": "London", "asn": 4242420504, "protocols": ["andrew"], "interface": "andrew", "expected": true},
     {"name": "Route Collector", "location": "dn42", "asn": 4242422602, "protocols": ["ROUTE_COLLECTOR"], "expected": false, "show_routes": false},
     {"name": "iEdon", "location": "Frankfurt", "asn": 4242422189, "protocols": ["iEdon"], "interface": "iEdon", "expected": true}
+  ],
+  "remotes": [
+    {
+      "name": "router-vie-1",
+      "location": "Wien",
+      "host": "t0biii-dn42-02",
+      "metrics": "http://172.22.124.30:9100/metrics",
+      "dns": "ns2.t0biii.dn42",
+      "internal": ["Router 1"],
+      "link": {"name": "router-muc-1 – router-vie-1", "location": "iBGP über WireGuard", "protocols": ["ibgp_dn42_02"], "interface": "dn42-02"}
+    }
   ],
   "internal": [
     {"name": "Router Wien", "protocols": ["ibgp_dn42_02"], "interface": "dn42-02"}

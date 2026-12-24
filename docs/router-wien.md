@@ -64,8 +64,8 @@ Wie in [betrieb.md](betrieb.md#neuer-peer), mit diesen Unterschieden:
 
 - Ports ab 42203.
 - In `/etc/nftables-dn42.nft` den Namen in den Sets `peers` und `tunnels` eintragen.
-- Statt der Statusseite den Peer in `/opt/dn42-metrics/peers.json` eintragen, dann zeigt ihn
-  [Grafana](grafana.md) mit Namen. Die Statusseite kennt Wien noch nicht.
+- Den Peer in `/opt/dn42-metrics/peers.json` eintragen, dann zeigen ihn [Grafana](grafana.md)
+  und die [Statusseite](statusseite.md#router-wien) mit Namen, ASN und Standort.
 
 ## DNS
 
