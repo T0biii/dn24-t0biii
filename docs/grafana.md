@@ -1,6 +1,6 @@
 # Grafana
 
-<http://grafana.t0biii.dn42>, nur mit eingeschaltetem Tunnel [`handy`](handy.md). Den Namen
+<http://grafana.t0biii.dn42>, nur von [eigenen Geräten](geraete.md) mit eingeschaltetem Tunnel. Den Namen
 kennt nur der eigene Resolver, sonst geht `http://172.22.124.22`. HTTPS ist nicht nötig, der
 Weg dorthin ist durch WireGuard verschlüsselt.
 
@@ -41,13 +41,13 @@ mehr an. Wird der Arbeitsspeicher knapp, beendet Linux zuerst diese Container un
 
 ## Zugriff
 
-Die Firewall lässt nur den Tunnel `handy` zu `br-dn42graf`. Peers und Internet sind gesperrt,
+Die Firewall lässt nur die Tunnel eigener Geräte zu `br-dn42graf`. Peers und Internet sind gesperrt,
 und die Container können selbst nichts nach außen aufbauen. Vom Resolver kommen nur Summen
 (Anzahl, Typ, Antwortcode), keine abgefragten Namen.
 
 ## Installieren
 
-Als root im Repo, nachdem [DNS](dns.md#installieren), [Resolver](handy.md#resolver) und
+Als root im Repo, nachdem [DNS](dns.md#installieren), [Resolver](geraete.md#resolver) und
 [Statusseite](statusseite.md) laufen. Das Passwort wird gesetzt, bevor Grafana erreichbar ist:
 
 ```sh

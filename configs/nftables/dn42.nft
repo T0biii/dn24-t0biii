@@ -5,10 +5,10 @@
 
 define WAN = "enp5s0"
 define PEERS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew" }
-define TUNNELS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew", "vm-home", "handy" }
+define TUNNELS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew", "vm-home", "handy", "pc" }
 define SERVICES = { "br-dn42dns", "br-dn42web" }
 define GRAFANA = "br-dn42graf"
-define CLIENTS = { "handy" }
+define CLIENTS = { "handy", "pc" }
 define RESOLVER4 = 172.22.124.21
 define RESOLVER6 = fd5d:e0ef:e7e3::21
 

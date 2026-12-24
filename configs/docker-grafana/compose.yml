@@ -6,7 +6,7 @@ services:
             pull: true
         image: dn42-grafana
         restart: always
-        # Eigene Adresse auf dn42svc. Die Firewall lässt nur den Tunnel "handy" hierher.
+        # Eigene Adresse auf dn42svc. Die Firewall lässt nur eigene Geräte hierher.
         ports:
             - "172.22.124.22:80:3000"
         environment:
