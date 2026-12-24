@@ -56,7 +56,7 @@ Die Werte stehen auf dem Server in `/etc/sysctl.d/90-dn42.conf`, im Repo in
 | `sidereal` | [sidereal](https://dn42.sidereal.ca), fsn1 Falkenstein | 4242422016 | 42198 | aktiv |
 | `natlan` | [NATLAN](https://natlan.io), gra1 Gravelines | 4242420028 | 42199 | aktiv |
 | `andrew` | [ANDREW-AS](https://peering.butt.dev), London | 4242420504 | 42201 | aktiv |
-| `routedbits` | [RoutedBits](https://dn42.routedbits.com), fra1 Frankfurt | 4242420207 | 42200 | wird vom Betreiber bereitgestellt |
+| `routedbits` | [RoutedBits](https://dn42.routedbits.com), fra1 Frankfurt | 4242420207 | 42200 | aktiv |
 | `iEdon` | [iEdon](https://iedon.net), Frankfurt | 4242422189 | 42194 | aktiv |
 | `vm-home` | eigener Tunnel, kein BGP | – | 42101 | wartet auf Gegenseite |
 
