@@ -5,6 +5,9 @@ Name=dn42svc
 [Network]
 LinkLocalAddressing=no
 IPv6AcceptRA=no
+# Router selbst, unabhängig von den Tunneln
+Address=172.22.124.17/32
+Address=fd5d:e0ef:e7e3::1/128
 # ns1.t0biii.dn42
 Address=172.22.124.24/32
 Address=fd5d:e0ef:e7e3::53/128
