@@ -37,6 +37,7 @@ Neue Tunnel müssen dort in `PEERS` und `TUNNELS` ergänzt werden.
 - `g-load` und `lare` neu angelegt. Bei `g-load` hat sich der Port der Gegenseite geändert.
 - `sidereal` und `natlan` sind neu dazugekommen.
 - `sunnet` (AS4242423088) am 24.12.2026 entfernt, die Gegenseite antwortete nicht mehr.
+- `andrew` und `routedbits` am 24.12.2026 neu dazugekommen.
 - `iEdon` neu angelegt: neuer Endpoint `de-fra.dn42.iedon.net:40581`, eine BGP-Session über
   Link-Local statt zwei getrennter.
 
@@ -67,6 +68,6 @@ Als root:
 ```sh
 systemctl disable --now dn42-firewall
 cp -a /root/dn42-backup-20261223/bird/. /etc/bird/
-rm -f /etc/bird/peers/sidereal.conf /etc/bird/peers/natlan.conf
+rm -f /etc/bird/peers/sidereal.conf /etc/bird/peers/natlan.conf /etc/bird/peers/andrew.conf /etc/bird/peers/routedbits.conf
 bird -p && birdc configure
 ```

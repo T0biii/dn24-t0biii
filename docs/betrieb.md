@@ -34,7 +34,7 @@ Nach jedem Reboot die Prüfbefehle oben einmal durchgehen.
 
 1. `/etc/wireguard/<name>.conf` nach
    [Vorlage](../configs/wireguard/peer.conf.example) anlegen, Rechte `600`, eigener
-   `ListenPort` (nächster freier: 42200). `Table = off` muss gesetzt sein, damit
+   `ListenPort` (nächster freier: 42202). `Table = off` muss gesetzt sein, damit
    WireGuard keine eigenen Routen setzt ([dn42-Wiki](https://wiki.dn42.dev/howto/wireguard)).
 2. `<name>` in `/etc/nftables-dn42.nft` bei `PEERS` und `TUNNELS` ergänzen, dann
    `systemctl restart dn42-firewall`.
