@@ -1,0 +1,14 @@
+$TTL 3600
+@	IN SOA	ns1.t0biii.dn42. hostmaster.t0biii.dn42. (
+		2026122401 ; Seriennummer JJJJMMTTnn, bei jeder Änderung erhöhen
+		14400 3600 1209600 900 )
+	IN NS	ns1.t0biii.dn42.
+
+; Steht so auch in der Registry, nur zusammen mit ihr ändern
+ns1	IN AAAA	fd5d:e0ef:e7e3::53
+
+router	IN A	172.22.124.17
+	IN AAAA	fd5d:e0ef:e7e3::1
+
+status	IN A	172.22.124.19
+	IN AAAA	fd5d:e0ef:e7e3::80

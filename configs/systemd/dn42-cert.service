@@ -1,0 +1,10 @@
+[Unit]
+Description=Renew the dn42 certificate of the status page
+After=docker.service bird.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/docker-status
+ExecStart=/usr/bin/docker compose run --rm cert
+TimeoutStartSec=5min
