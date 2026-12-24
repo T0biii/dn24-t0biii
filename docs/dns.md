@@ -12,6 +12,8 @@ In der Registry steht dafür `ns1.t0biii.dn42` mit `fd5d:e0ef:e7e3::53`.
 | Name | Adressen |
 |---|---|
 | `ns1.t0biii.dn42` | `fd5d:e0ef:e7e3::53` |
+| `ns2.t0biii.dn42` | `fd5d:e0ef:e7e3::54` ([Wien](router-wien.md#dns)) |
+| `router2.t0biii.dn42` | `172.22.124.30`, `fd5d:e0ef:e7e3::30` (Wien) |
 | `router.t0biii.dn42` | `172.22.124.17`, `fd5d:e0ef:e7e3::1` |
 | `status.t0biii.dn42` | `172.22.124.19`, `fd5d:e0ef:e7e3::80` ([Statusseite](statusseite.md)) |
 
@@ -61,7 +63,8 @@ docker exec dn42dns nsd-control stats_noreset | grep -v '=0$'
 1. Zonendatei in `/opt/docker-dns/zones` anpassen und die Seriennummer erhöhen, bei
    Adressen auch die passende Reverse-Zone.
 2. Prüfen: `docker exec dn42dns nsd-checkzone t0biii.dn42 /etc/nsd/zones/t0biii.dn42.zone`
-3. Laden: `docker restart dn42dns`
+3. Laden: `docker restart dn42dns`. Wien (`ns2`) übernimmt die Änderung spätestens nach
+   einer Stunde, sofort mit `sudo nsd-control force_transfer` in Wien.
 4. Dateien ins Repo übernehmen.
 
 Neue Zonen auch in `/opt/docker-status/peers.json` unter `dns` eintragen.

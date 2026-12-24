@@ -1,0 +1,11 @@
+# Eigene Adressen dieses Routers im dn42
+[Match]
+Name=dn42svc
+
+[Network]
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+Address=172.22.124.30/32
+Address=fd5d:e0ef:e7e3::30/128
+# ns2.t0biii.dn42
+Address=fd5d:e0ef:e7e3::54/128

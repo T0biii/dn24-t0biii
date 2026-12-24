@@ -1,10 +1,12 @@
 # dn42-Setup
 
-Dokumentation, Configs und Hilfsskripte für den dn42-Router `t0biii-dn42-01`.
+Dokumentation, Configs und Hilfsskripte für die dn42-Router
+`t0biii-dn42-01` und `t0biii-dn42-02` (Wien).
 
 | Pfad | Inhalt |
 |---|---|
 | [docs/setup.md](docs/setup.md) | Aufbau des Routers, Stand der Erfassung |
+| [docs/router-wien.md](docs/router-wien.md) | Zweiter Router in Wien, Tunnel und iBGP |
 | [docs/betrieb.md](docs/betrieb.md) | Prüfbefehle, neuer Peer, Reboot |
 | [docs/statusseite.md](docs/statusseite.md) | [Statusseite](https://dn42-status.t0biii.dev) mit Docker und Cloudflare Tunnel |
 | [docs/dns.md](docs/dns.md) | DNS-Server für `t0biii.dn42` und die eigenen Netze |
