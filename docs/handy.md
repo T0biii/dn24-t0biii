@@ -10,7 +10,7 @@ dn42-Netze, das normale Internet bleibt am Tunnel vorbei.
 | MTU | 1280 |
 | Erlaubte IPs in der App | `172.20.0.0/14, 172.31.0.0/16, fd00::/8` |
 
-Die Firewall lässt das Handy ins dn42 sowie zu DNS und Statusseite. Auf dem Router selbst
+Die Firewall lässt das Handy ins dn42 sowie zu DNS, Statusseite und [Grafana](grafana.md). Auf dem Router selbst
 sind nur Ping und der Resolver erlaubt. Neue Verbindungen zum Handy werden verworfen.
 
 ## Resolver
@@ -18,7 +18,8 @@ sind nur Ping und der Resolver erlaubt. Neue Verbindungen zum Handy werden verwo
 Unbound läuft als Container `dn42resolver` in `/opt/docker-resolver`
 ([Configs](../configs/docker-resolver)). Er löst `.dn42` samt Reverse-DNS und das normale
 Internet auf und fragt dafür die zuständigen Server direkt. Mit dem
-[autoritativen DNS](dns.md) hat er nichts zu tun. Anfragen werden nicht protokolliert.
+[autoritativen DNS](dns.md) hat er nichts zu tun. Anfragen werden nicht
+protokolliert, nur gezählt.
 
 Antwort bekommt nur, wer in `unbound.conf` unter `access-control` steht. Weitere eigene
 Geräte dort ergänzen, dann `docker restart dn42resolver`. Zusätzlich lässt die Firewall

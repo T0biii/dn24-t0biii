@@ -47,7 +47,7 @@ Die Werte stehen auf dem Server in `/etc/sysctl.d/90-dn42.conf`, im Repo in
 | ASN | AS4242422449 |
 | IPv4-Netz | `172.22.124.16/28`, Router `172.22.124.17` |
 | IPv6-Netz | `fd5d:e0ef:e7e3::/48`, Router `fd5d:e0ef:e7e3::1` |
-| Dienste | `fd5d:e0ef:e7e3::53` (DNS), `172.22.124.19` und `fd5d:e0ef:e7e3::80` (Statusseite), `172.22.124.21` und `fd5d:e0ef:e7e3::21` (Resolver für eigene Geräte), Interface `dn42svc` |
+| Dienste | `fd5d:e0ef:e7e3::53` (DNS), `172.22.124.19` und `fd5d:e0ef:e7e3::80` (Statusseite), `172.22.124.21` und `fd5d:e0ef:e7e3::21` (Resolver für eigene Geräte), `172.22.124.22` (Grafana für eigene Geräte), Interface `dn42svc` |
 | Region-Community | `(64511, 1276)` |
 
 ## Peers

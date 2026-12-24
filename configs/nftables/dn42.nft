@@ -7,6 +7,7 @@ define WAN = "enp5s0"
 define PEERS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew" }
 define TUNNELS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew", "vm-home", "handy" }
 define SERVICES = { "br-dn42dns", "br-dn42web" }
+define GRAFANA = "br-dn42graf"
 define CLIENTS = { "handy" }
 define RESOLVER4 = 172.22.124.21
 define RESOLVER6 = fd5d:e0ef:e7e3::21
@@ -22,6 +23,8 @@ table inet dn42 {
 		# Eigene dn42-Adressen sind von dort nie gemeint
 		iifname $WAN ip daddr 172.22.124.16/28 drop
 		iifname $WAN ip6 daddr fd5d:e0ef:e7e3::/48 drop
+		# Metriken des Servers (node-exporter) nur für den Grafana-Stack
+		iifname != { $GRAFANA, "lo" } tcp dport 9100 drop
 		# Fremde Peers: nur Antworten, ICMP und BGP
 		iifname $PEERS ct state established,related accept
 		iifname $PEERS meta l4proto { icmp, ipv6-icmp } accept
@@ -42,6 +45,10 @@ table inet dn42 {
 		# DNS und Statusseite (Docker) nur aus dem dn42, selbst bauen sie nichts auf
 		iifname $WAN oifname $SERVICES drop
 		iifname $SERVICES ct state new drop
+		# Grafana nur für eigene Geräte, selbst baut es nichts auf
+		oifname $GRAFANA iifname != $GRAFANA iifname != $CLIENTS ct state new drop
+		iifname $GRAFANA oifname != $GRAFANA ct state new drop
+		iifname $CLIENTS oifname $GRAFANA accept
 		# Eigene Geräte dürfen ins dn42 und zu den Diensten, von außen kommt niemand zu ihnen
 		iifname $CLIENTS oifname != $PEERS oifname != $SERVICES drop
 		oifname $CLIENTS ct state new drop

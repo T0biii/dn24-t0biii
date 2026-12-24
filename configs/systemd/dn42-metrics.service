@@ -1,0 +1,23 @@
+[Unit]
+Description=Convert dn42 status and container values to metrics for Grafana
+After=docker.service
+
+[Service]
+Type=oneshot
+# root wegen des Docker-Sockets, sonst ohne Rechte. Gruppe bird für metrics.json.
+SupplementaryGroups=bird
+CapabilityBoundingSet=
+StateDirectory=dn42-metrics
+UMask=0022
+ExecStart=/usr/bin/python3 -I /opt/docker-grafana/metrics.py /var/lib/dn42-status/metrics.json /opt/docker-status/peers.json /var/lib/dn42-metrics/dn42.prom
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+TimeoutStartSec=45
