@@ -35,7 +35,9 @@ Neue Tunnel müssen dort in `PEERS` und `TUNNELS` ergänzt werden.
 ## 5. Peers
 
 - `g-load` und `lare` neu angelegt. Bei `g-load` hat sich der Port der Gegenseite geändert.
-- `sidereal` ist neu dazugekommen.
+- `sidereal` und `natlan` sind neu dazugekommen.
+- `iEdon` neu angelegt: neuer Endpoint `de-fra.dn42.iedon.net:40581`, eine BGP-Session über
+  Link-Local statt zwei getrennter.
 
 ## 6. Debian 13
 
@@ -64,6 +66,6 @@ Als root:
 ```sh
 systemctl disable --now dn42-firewall
 cp -a /root/dn42-backup-20261223/bird/. /etc/bird/
-rm -f /etc/bird/peers/sidereal.conf
+rm -f /etc/bird/peers/sidereal.conf /etc/bird/peers/natlan.conf
 bird -p && birdc configure
 ```
