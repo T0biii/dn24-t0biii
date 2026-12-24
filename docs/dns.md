@@ -12,7 +12,7 @@ Der Name dafür ist `ns1.t0biii.dn42` mit `172.22.124.24` und `fd5d:e0ef:e7e3::5
 | Name | Adressen |
 |---|---|
 | `ns1.t0biii.dn42` | `172.22.124.24`, `fd5d:e0ef:e7e3::53` |
-| `ns2.t0biii.dn42` | `fd5d:e0ef:e7e3::54` ([Wien](router-wien.md#dns)) |
+| `ns2.t0biii.dn42` | `172.22.124.30`, `fd5d:e0ef:e7e3::54` ([Wien](router-wien.md#dns)) |
 | `router2.t0biii.dn42` | `172.22.124.30`, `fd5d:e0ef:e7e3::30` (Wien) |
 | `router.t0biii.dn42` | `172.22.124.17`, `fd5d:e0ef:e7e3::1` |
 | `status.t0biii.dn42` | `172.22.124.19`, `fd5d:e0ef:e7e3::80` ([Statusseite](statusseite.md)) |
