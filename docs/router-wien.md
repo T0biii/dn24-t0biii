@@ -7,13 +7,17 @@ Zweiter dn42-Router, eingerichtet am 24.12.2026. Er nutzt ASN und Netze von
 
 | | |
 |---|---|
-| Betriebssystem | Debian 13, virtuelle Maschine unter Incus, 2 Kerne, 2 GB RAM |
+| Betriebssystem | Debian 13, virtuelle Maschine unter Incus, 2 Kerne, 4 GB RAM |
 | Adressen | `172.22.124.30`, `fd5d:e0ef:e7e3::30` (Router), `fd5d:e0ef:e7e3::54` (DNS), Interface `dn42svc` |
 | Region-Community | `(64511, 1040)`, Österreich |
 | Pakete | `bird2`, `wireguard-tools`, `nftables`, `stayrtr`, `nsd`, `prometheus-node-exporter`, `chrony`, `openssh-server` |
 
-Anders als auf Router 1 kommt alles aus Debian, ohne Docker. So erfasst
-`unattended-upgrades` auch StayRTR und NSD.
+Anders als auf Router 1 kommen alle Router-Dienste aus Debian statt aus Containern. So
+erfasst `unattended-upgrades` auch StayRTR und NSD.
+
+Docker ist nur für den Peerfinder installiert und darf die Firewall nicht ändern:
+`/etc/docker/daemon.json` schaltet Bridge, iptables und Forwarding ab. Container laufen
+deshalb nur mit `network_mode: host`, und ihre Ports sperrt nur `/etc/nftables-dn42.nft`.
 
 ## Tunnel zwischen den Routern
 
@@ -68,6 +72,9 @@ Wie in [betrieb.md](betrieb.md#neuer-peer), mit diesen Unterschieden:
 NSD antwortet als `ns2.t0biii.dn42` und holt die Zonen per AXFR von `ns1` auf Router 1.
 Änderungen also nur [dort](dns.md#namen-ändern) machen. `ns1` gibt die Zonen nur an
 `fd5d:e0ef:e7e3::54` heraus (`provide-xfr`).
+
+NSD schreibt die Zonen nach spätestens einer Minute nach `/var/lib/nsd` (`zonefiles-write`).
+So antwortet `ns2` nach einem Neustart auch, wenn Router 1 nicht erreichbar ist.
 
 `ns1` meldet Änderungen nicht (kein NOTIFY). Wien fragt deshalb stündlich nach
 (`max-refresh-time`). Sofort holen und prüfen:
