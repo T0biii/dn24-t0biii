@@ -35,7 +35,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "ns1.t0biii.dn42 (öffentlich im dn42, Router 1)",
+      "title": "ns1.t0biii.dn42 (öffentlich im dn42, router-muc-1)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -753,7 +753,7 @@
     },
     {
       "type": "row",
-      "title": "ns2.t0biii.dn42 (öffentlich im dn42, Router Wien)",
+      "title": "ns2.t0biii.dn42 (öffentlich im dn42, router-vie-1)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -1400,7 +1400,7 @@
     },
     {
       "type": "row",
-      "title": "Eigener Resolver auf Router 1 (nur Summen, keine Namen)",
+      "title": "Eigener Resolver auf router-muc-1 (nur Summen, keine Namen)",
       "collapsed": false,
       "panels": [],
       "gridPos": {

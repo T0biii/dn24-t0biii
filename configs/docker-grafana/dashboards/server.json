@@ -20,19 +20,19 @@
         "name": "router",
         "label": "Router",
         "type": "custom",
-        "query": "Router 1 : t0biii-dn42-01,Router Wien : t0biii-dn42-02",
+        "query": "router-muc-1 : t0biii-dn42-01,router-vie-1 : t0biii-dn42-02",
         "current": {
-          "text": "Router 1",
+          "text": "router-muc-1",
           "value": "t0biii-dn42-01"
         },
         "options": [
           {
-            "text": "Router 1",
+            "text": "router-muc-1",
             "value": "t0biii-dn42-01",
             "selected": true
           },
           {
-            "text": "Router Wien",
+            "text": "router-vie-1",
             "value": "t0biii-dn42-02",
             "selected": false
           }
@@ -272,7 +272,7 @@
     {
       "type": "stat",
       "title": "Freier Platz",
-      "description": "Unter 1,5 GiB auf Router 1 nimmt die Datenbank keine neuen Werte mehr an",
+      "description": "Unter 1,5 GiB auf router-muc-1 nimmt die Datenbank keine neuen Werte mehr an",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics"
@@ -342,7 +342,7 @@
     },
     {
       "type": "stat",
-      "title": "Messwerte (Router 1)",
+      "title": "Messwerte (router-muc-1)",
       "description": "Platzbedarf der Datenbank für beide Router, Aufbewahrung 90 Tage",
       "datasource": {
         "type": "prometheus",
