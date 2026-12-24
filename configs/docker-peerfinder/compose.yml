@@ -1,0 +1,31 @@
+services:
+    peerfinder:
+        container_name: dn42peerfinder
+        build:
+            context: .
+            pull: true
+            network: host
+        image: dn42-peerfinder
+        restart: always
+        # Host-Netz, damit die Pings mit der dn42-Adresse des Routers hinausgehen.
+        # Die Tunnel haben nur Link-Local-Adressen, Docker-NAT nähme eine falsche.
+        network_mode: host
+        user: "10103:10103"
+        environment:
+            LISTEN_PORT: "9000"
+            SECRET_KEY_FILE: /run/peerfinder.key
+        # Nicht im Repo. root:10103, Modus 640
+        volumes:
+            - ./secret.key:/run/peerfinder.key:ro
+        read_only: true
+        # ping braucht keine Rechte, net.ipv4.ping_group_range erlaubt es allen Gruppen
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        mem_limit: 96m
+        pids_limit: 32
+        logging:
+            options:
+                max-size: "1m"
+                max-file: "2"
