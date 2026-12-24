@@ -1,0 +1,41 @@
+#!/usr/sbin/nft -f
+# Eigene Tabelle, bewusst ohne "flush ruleset".
+# Neue Peers bei "peers" UND "tunnels" ergänzen: elements = { "name1", "name2" }
+
+define WAN = "enp5s0"
+define IBGP = "dn42-01"
+define NS2 = fd5d:e0ef:e7e3::54
+
+table inet dn42
+delete table inet dn42
+table inet dn42 {
+	set peers {
+		type ifname
+	}
+	set tunnels {
+		type ifname
+		elements = { $IBGP }
+	}
+	chain input {
+		type filter hook input priority filter; policy accept;
+		# BGP und LLMNR nicht aus dem Internet annehmen
+		iifname $WAN tcp dport { 179, 5355 } drop
+		iifname $WAN udp dport 5355 drop
+		# Eigene dn42-Adressen sind von dort nie gemeint
+		iifname $WAN ip daddr 172.22.124.16/28 drop
+		iifname $WAN ip6 daddr fd5d:e0ef:e7e3::/48 drop
+		# Peers und Router 1: Antworten, ICMP, DNS für die eigenen Zonen, BGP
+		iifname @tunnels ct state established,related accept
+		iifname @tunnels meta l4proto { icmp, ipv6-icmp } accept
+		iifname @tunnels ip6 daddr $NS2 meta l4proto { tcp, udp } th dport 53 accept
+		iifname @peers tcp dport 179 accept
+		iifname $IBGP ip6 saddr fe80::/64 tcp dport 179 accept
+		iifname @tunnels reject
+	}
+	chain forward {
+		# Nur zwischen Tunneln, nie ins Internet oder von dort
+		type filter hook forward priority filter; policy drop;
+		oifname @tunnels tcp flags & (syn | rst) == syn tcp option maxseg size set rt mtu
+		iifname @tunnels oifname @tunnels accept
+	}
+}

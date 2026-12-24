@@ -62,6 +62,7 @@ Die Werte stehen auf dem Server in `/etc/sysctl.d/90-dn42.conf`, im Repo in
 | `routedbits` | [RoutedBits](https://dn42.routedbits.com), fra1 Frankfurt | 4242420207 | 42200 | aktiv |
 | `iEdon` | [iEdon](https://iedon.net), Frankfurt | 4242422189 | 42194 | aktiv |
 | `vm-home` | eigener Tunnel, kein BGP | – | 42101 | wartet auf Gegenseite |
+| `dn42-02` | [eigener Router in Wien](router-wien.md), iBGP | 4242422449 | 42202 | aktiv |
 
 Die aktiven Peers nutzen je eine BGP-Session über Link-Local-Adressen für IPv4 und
 IPv6 (Multiprotocol mit Extended Next Hop). Die eigene Link-Local-Adresse ist auf
@@ -76,6 +77,7 @@ Er bekommt Routen, liefert aber keine.
 - `bird.conf`: eigene Netze, ROA-Tabellen, Kernel-Export, Template `dnpeers`
 - `community_filters.conf`: Import- und Exportfilter, dn42-Communities für Latenz,
   Bandbreite und Verschlüsselung
+- `ibgp.conf`: Session zum [Router in Wien](router-wien.md)
 - `peers/*.conf`: eine Datei pro Peer
 
 Die Kommentare aus den Originaldateien fehlen im Repo, weil das Snapshot-Skript
