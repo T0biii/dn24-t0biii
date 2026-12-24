@@ -50,3 +50,11 @@ nav { margin-top: 6px; font-size: 14px; }
 .link { font: inherit; background: none; border: 0; padding: 0; margin-left: 6px; cursor: pointer; }
 #msg { margin-top: 20px; }
 pre { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font: 13px/1.5 ui-monospace, monospace; tab-size: 4; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 14px; }
+th, td { padding: 5px 0; text-align: right; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+tbody th { font-weight: 400; color: var(--muted); }
+thead th, thead td { border-top: 0; font-weight: 600; }
+td + td, th + td, th + th { padding-left: 14px; }
+details { margin-top: 8px; }
+summary { cursor: pointer; }

@@ -13,6 +13,7 @@ services:
         volumes:
             - ./nsd.conf:/etc/nsd/nsd.conf:ro
             - ./zones:/etc/nsd/zones:ro
+            - ./control:/run/nsd
         read_only: true
         tmpfs:
             - /tmp

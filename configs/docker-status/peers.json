@@ -2,6 +2,22 @@
   "host": "t0biii-dn42-01",
   "asn": 4242422449,
   "rpki_protocol": "rpki_dn42",
+  "dns": {
+    "name": "ns1.t0biii.dn42",
+    "server": "fd5d:e0ef:e7e3::53",
+    "resolver": "172.20.0.53",
+    "control": "/opt/docker-dns/control/nsd.sock",
+    "zones": [
+      {"name": "t0biii.dn42", "file": "/opt/docker-dns/zones/t0biii.dn42.zone"},
+      {"name": "16/28.124.22.172.in-addr.arpa", "file": "/opt/docker-dns/zones/172.22.124.16_28.zone"},
+      {"name": "3.e.7.e.f.e.0.e.d.5.d.f.ip6.arpa", "file": "/opt/docker-dns/zones/fd5d-e0ef-e7e3.zone"}
+    ]
+  },
+  "dn42_web": {
+    "name": "status.t0biii.dn42",
+    "address": "172.22.124.19",
+    "ca": "/opt/docker-status/dn42-root-ca.crt"
+  },
   "peers": [
     {"name": "Kioubit", "location": "de2", "asn": 4242423914, "protocols": ["gload"], "interface": "g-load", "expected": true},
     {"name": "LARE", "location": "de01 Frankfurt", "asn": 4242423035, "protocols": ["lare"], "interface": "lare", "expected": true},

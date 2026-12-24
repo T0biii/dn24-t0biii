@@ -41,7 +41,19 @@ networkctl reload
 cp configs/nftables/dn42.nft /etc/nftables-dn42.nft
 nft -f /etc/nftables-dn42.nft
 cp -r configs/docker-dns /opt/
+install -d -o 100 -g bird -m 2750 /opt/docker-dns/control
 cd /opt/docker-dns && docker compose up -d --build
+```
+
+## Zähler
+
+NSD legt in `/opt/docker-dns/control` einen Unix-Socket an, über den `collect.py` die Zähler
+für die [Statusseite](statusseite.md) liest. Den Ordner dürfen nur NSD (UID 100 im Container)
+und die Gruppe `bird` öffnen. Darüber lässt sich NSD auch stoppen, den Socket deshalb nicht
+in andere Container einbinden. Abfragen von Hand:
+
+```sh
+docker exec dn42dns nsd-control stats_noreset | grep -v '=0$'
 ```
 
 ## Namen ändern
@@ -51,6 +63,8 @@ cd /opt/docker-dns && docker compose up -d --build
 2. Prüfen: `docker exec dn42dns nsd-checkzone t0biii.dn42 /etc/nsd/zones/t0biii.dn42.zone`
 3. Laden: `docker restart dn42dns`
 4. Dateien ins Repo übernehmen.
+
+Neue Zonen auch in `/opt/docker-status/peers.json` unter `dns` eintragen.
 
 `ns1` und seine Adresse stehen auch in der Registry und müssen dort mitgeändert werden.
 

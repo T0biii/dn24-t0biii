@@ -2,13 +2,13 @@
 
 <https://dn42-status.t0biii.dev>, im dn42 <https://status.t0biii.dn42> oder mit `http://`
 
-Zeigt, ob die Peers verbunden sind, wie viele Netze bekannt sind und ob die
-ROA-Prüfung läuft, dazu den Verlauf der letzten 24 Stunden.
+Zeigt den Zustand der Peers mit Verlauf über 24 Stunden, Routen und ROA-Prüfung, den
+DNS-Server für `t0biii.dn42` und Angaben zu BIRD.
 
 ```
-birdc, wg -- collect.py (systemd-Timer, jede Minute) -- status.json
-                                                            |
-Browser -- Cloudflare -- cloudflared (Docker) -- nginx (Docker)
+birdc, wg, NSD, ping -- collect.py (systemd-Timer, jede Minute) -- status.json
+                                                                       |
+Browser -- Cloudflare -- cloudflared (Docker) -- nginx (Docker) -------+
 Browser im dn42 ------------------------------- nginx (Docker, eigener Container)
                                                             |
 birdc -r, ping, traceroute -- lg.py (systemd) -- Unix-Socket
@@ -22,15 +22,28 @@ BIRD, WireGuard oder Docker.
 |---|---|
 | `/opt/docker-status` | [configs/docker-status](../configs/docker-status) |
 | `/etc/systemd/system/dn42-status.{service,timer}`, `dn42-lg.{service,socket}`, `dn42-cert.{service,timer}` | [configs/systemd](../configs/systemd) |
-| `/var/lib/dn42-status` | Verlauf und `status.json`, nicht im Repo |
+| `/var/lib/dn42-status/public/status.json` | Daten der Seite, öffentlich |
+| `/var/lib/dn42-status/metrics.json` | alle Rohwerte für Grafana, nur für root und Gruppe `bird` |
+| `/var/lib/dn42-status/state.json` | Verlauf und Zählerstände |
 | `/opt/docker-status/tunnel-token`, `/opt/docker-status/acme` | Secrets, nicht im Repo |
 
 ## Was sichtbar ist
 
-Hostname und ASN, Name, Standort und ASN der Peers, Verbindungszustand mit
-Zeitpunkt, Alter des Tunnel-Handshakes, Anzahl der Routen und ROA-Einträge.
-Nicht sichtbar: IP-Adressen, Endpoints, Ports, Schlüssel, Datenmengen und der Tunnel
-`vm-home`. Der Webserver schreibt kein Zugriffslog.
+- **Peers:** Name, Standort, ASN, Zustand mit Zeitpunkt, Handshake, Latenz über den Tunnel,
+  Routen (angenommen, bester Weg, weitergegeben), Updates (empfangen, verworfen)
+- **DNS:** ob `ns1.t0biii.dn42` antwortet und im dn42 auflösbar ist, Zahl der Zonen und
+  Einträge, Anfragen der letzten 24 vollen Stunden nach Typ und Antwort
+- **Router:** Hostname, ASN, Router-ID, BIRD-Version, Laufzeit, letztes Laden der Config,
+  Speicher, sichtbare AS, ROA-Einträge, Ablauf des Zertifikats von `status.t0biii.dn42`
+
+Nicht sichtbar: Endpoints, Ports, Schlüssel, Datenmengen, die Tunnel `vm-home` und `handy`
+und der eigene Resolver. Der Webserver schreibt kein Zugriffslog.
+
+Der Gesamtstatus ist „Eingeschränkt", wenn ein erwarteter Peer, die ROA-Prüfung, der
+DNS-Server oder die Seite im dn42 per HTTPS ausfällt.
+
+Die DNS-Zähler enthalten alle Anfragen an `ns1`, auch die von eigenen Geräten. Die
+Prüfungen der Statusseite (drei pro Minute) sind abgezogen.
 
 ## Looking Glass
 
