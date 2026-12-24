@@ -9,6 +9,7 @@ Dokumentation, Configs und Hilfsskripte für den dn42-Router `t0biii-dn42-01`.
 | [docs/statusseite.md](docs/statusseite.md) | [Statusseite](https://dn42-status.t0biii.dev) mit Docker und Cloudflare Tunnel |
 | [docs/dns.md](docs/dns.md) | DNS-Server für `t0biii.dn42` und die eigenen Netze |
 | [docs/handy.md](docs/handy.md) | Eigenes Handy per WireGuard ins dn42 |
+| [docs/grafana.md](docs/grafana.md) | Grafana mit Verlauf für BIRD, WireGuard, DNS und Server |
 | [docs/aenderungen.md](docs/aenderungen.md) | Was am 23.12.2026 geändert wurde |
 | [configs/](configs) | Configs vom Server ohne Secrets |
 | [scripts/dn42-snapshot.sh](scripts/dn42-snapshot.sh) | Zustand auslesen, Secrets geschwärzt |

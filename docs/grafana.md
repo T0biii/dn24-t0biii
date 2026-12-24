@@ -1,0 +1,97 @@
+# Grafana
+
+<http://grafana.t0biii.dn42>, nur mit eingeschaltetem Tunnel [`handy`](handy.md). Den Namen
+kennt nur der eigene Resolver, sonst geht `http://172.22.124.22`. HTTPS ist nicht nötig, der
+Weg dorthin ist durch WireGuard verschlüsselt.
+
+Benutzer `admin`, das Startpasswort steht auf dem Server in `/root/grafana-admin-password`.
+
+| Dashboard | Inhalt |
+|---|---|
+| Übersicht | Dienste, Sessions, Verkehr, Latenz, DNS |
+| BIRD | Peers, Routen, Updates, Filter, ROA |
+| WireGuard | Datenmengen und Handshakes je Tunnel |
+| DNS | Anfragen, Antworten und Records von ns1, Summen des eigenen Resolvers |
+| Server | CPU, Speicher, Platte, Netz, Container |
+
+## Aufbau
+
+```
+collect.py (Statusseite) ─ metrics.json ─┐
+eigener Resolver, Container ─────────────┴ metrics.py ─ node-exporter ─ VictoriaMetrics ─ Grafana
+```
+
+`dn42-metrics.timer` wandelt jede Minute die Werte um, die die [Statusseite](statusseite.md)
+schon gesammelt hat. BIRD, WireGuard und NSD werden also nur einmal abgefragt, und kein
+Container kommt an den BIRD-Socket. Ohne `dn42-status.timer` fehlen diese Werte.
+
+| Server | Repo |
+|---|---|
+| `/opt/docker-grafana` | [configs/docker-grafana](../configs/docker-grafana) |
+| `/etc/systemd/system/dn42-metrics.*` | [configs/systemd](../configs/systemd) |
+
+| Container | Aufgabe | Speicherlimit |
+|---|---|---|
+| `dn42grafana` | Oberfläche | 512 MB |
+| `dn42metrics` | VictoriaMetrics, speichert die Messwerte | 256 MB |
+| `dn42node` | Werte des Servers | 64 MB |
+
+Messwerte bleiben 90 Tage. Sind weniger als 1,5 GB frei, nimmt VictoriaMetrics nichts Neues
+mehr an. Wird der Arbeitsspeicher knapp, beendet Linux zuerst diese Container und nicht BIRD.
+
+## Zugriff
+
+Die Firewall lässt nur den Tunnel `handy` zu `br-dn42graf`. Peers und Internet sind gesperrt,
+und die Container können selbst nichts nach außen aufbauen. Vom Resolver kommen nur Summen
+(Anzahl, Typ, Antwortcode), keine abgefragten Namen.
+
+## Installieren
+
+Als root im Repo, nachdem [DNS](dns.md#installieren), [Resolver](handy.md#resolver) und
+[Statusseite](statusseite.md) laufen. Das Passwort wird gesetzt, bevor Grafana erreichbar ist:
+
+```sh
+cp configs/systemd-network/dn42svc.network /etc/systemd/network/ && networkctl reload
+cp configs/nftables/dn42.nft /etc/nftables-dn42.nft && systemctl restart dn42-firewall
+cp -r configs/docker-grafana /opt/
+install -d -o 10102 -g 10102 -m 700 /opt/docker-grafana/data
+cp configs/systemd/dn42-metrics.* /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now dn42-metrics.timer
+
+cd /opt/docker-grafana && docker compose build
+(umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=' > /root/grafana-admin-password)
+docker compose run --rm -T --entrypoint grafana grafana \
+    cli admin reset-admin-password --password-from-stdin < /root/grafana-admin-password
+docker compose up -d
+```
+
+Der letzte Befehl vor `up` setzt das Passwort auch später neu.
+
+## Ändern und aktualisieren
+
+Dashboards liegen als JSON in `dashboards/`. In Grafana lassen sie sich ansehen und als Kopie
+speichern, Änderungen am Original kommen aus der Datei und gelten nach etwa 10 Sekunden.
+
+Neue Versionen in `Dockerfile` und `compose.yml` eintragen, dann
+`docker compose build --pull && docker compose pull --ignore-buildable && docker compose up -d`.
+Das Grafana-Image braucht rund 900 MB, vorher `df -h /` prüfen und danach alte Images mit
+`docker image prune` entfernen.
+
+## Prüfen
+
+```sh
+docker compose -f /opt/docker-grafana/compose.yml ps
+systemctl list-timers dn42-metrics.timer
+journalctl -u dn42-metrics -n 20
+head /var/lib/dn42-metrics/dn42.prom
+```
+
+## Entfernen
+
+```sh
+cd /opt/docker-grafana && docker compose down -v
+systemctl disable --now dn42-metrics.timer
+rm -r /opt/docker-grafana /var/lib/dn42-metrics /etc/systemd/system/dn42-metrics.*
+```
+
+`down -v` und `rm` löschen auch alle gesammelten Werte.

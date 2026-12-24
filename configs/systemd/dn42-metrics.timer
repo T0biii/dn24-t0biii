@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the dn42 metrics every minute
+
+[Timer]
+# Kurz nach dn42-status.timer, der die Werte sammelt
+OnCalendar=*:*:25
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target

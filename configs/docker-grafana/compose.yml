@@ -1,0 +1,126 @@
+services:
+    grafana:
+        container_name: dn42grafana
+        build:
+            context: .
+            pull: true
+        image: dn42-grafana
+        restart: always
+        # Eigene Adresse auf dn42svc. Die Firewall lässt nur den Tunnel "handy" hierher.
+        ports:
+            - "172.22.124.22:80:3000"
+        environment:
+            GF_SERVER_ROOT_URL: http://grafana.t0biii.dn42/
+            GF_AUTH_ANONYMOUS_ENABLED: "false"
+            GF_USERS_ALLOW_SIGN_UP: "false"
+            GF_USERS_DEFAULT_LANGUAGE: de-DE
+            GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/uebersicht.json
+            # Der Container kommt nicht ins Internet, diese Abfragen liefen nur ins Leere
+            GF_ANALYTICS_REPORTING_ENABLED: "false"
+            GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+            GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+            GF_NEWS_NEWS_FEED_ENABLED: "false"
+            GF_PLUGINS_PREINSTALL_DISABLED: "true"
+            GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false"
+            GF_SECURITY_DISABLE_GRAVATAR: "true"
+            GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+            GF_LOG_LEVEL: warn
+        volumes:
+            - grafana:/var/lib/grafana
+            - ./provisioning:/etc/grafana/provisioning:ro
+            - ./dashboards:/etc/grafana/dashboards:ro
+        read_only: true
+        tmpfs:
+            - /tmp
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        # Bei Speichermangel soll es zuerst diesen Stack treffen, nicht BIRD
+        mem_limit: 512m
+        oom_score_adj: 800
+        cpus: 1.0
+        logging: &logging
+            options:
+                max-size: "1m"
+                max-file: "2"
+
+    # Sammelt und speichert die Messwerte, kein Port nach außen
+    victoriametrics:
+        container_name: dn42metrics
+        image: victoriametrics/victoria-metrics:v1.159.0
+        restart: always
+        user: "10102:10102"
+        command:
+            - -storageDataPath=/storage
+            - -promscrape.config=/etc/scrape.yml
+            - -retentionPeriod=90d
+            # Unter 1,5 GB freiem Platz nimmt es nichts mehr an, damit die Platte nie vollläuft
+            - -storage.minFreeDiskSpaceBytes=1536MiB
+            - -memory.allowedBytes=96MiB
+            - -search.maxConcurrentRequests=2
+            - -loggerLevel=WARN
+        volumes:
+            - ./data:/storage
+            - ./scrape.yml:/etc/scrape.yml:ro
+        read_only: true
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        mem_limit: 256m
+        oom_score_adj: 800
+        cpus: 1.0
+        logging: *logging
+
+    # Werte des Servers und die Datei von dn42-metrics.timer.
+    # Host-Netz, weil er sonst nur seine eigenen Netzwerkkarten sieht.
+    node:
+        container_name: dn42node
+        image: prom/node-exporter:v1.13.1
+        restart: always
+        network_mode: host
+        pid: host
+        command:
+            - --web.listen-address=192.168.93.1:9100
+            - --path.rootfs=/host
+            - --collector.disable-defaults
+            - --collector.cpu
+            - --collector.meminfo
+            - --collector.loadavg
+            - --collector.filesystem
+            - --collector.filesystem.mount-points-include=^/$$
+            - --collector.diskstats
+            - --collector.netdev
+            - --collector.netdev.device-exclude=^(veth.*|br-.*|docker0|lo)$$
+            - --collector.conntrack
+            - --collector.pressure
+            - --collector.stat
+            - --collector.time
+            - --collector.uname
+            - --collector.textfile
+            - --collector.textfile.directory=/textfile
+        volumes:
+            - /:/host:ro,rslave
+            - /var/lib/dn42-metrics:/textfile:ro
+        read_only: true
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        mem_limit: 64m
+        oom_score_adj: 800
+        logging: *logging
+
+volumes:
+    grafana:
+
+# Festes Netz: Docker nähme sonst Adressen aus dem dn42.
+networks:
+    default:
+        driver_opts:
+            com.docker.network.bridge.name: br-dn42graf
+        ipam:
+            config:
+                - subnet: 192.168.93.0/28
+                  gateway: 192.168.93.1

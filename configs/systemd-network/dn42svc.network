@@ -13,3 +13,5 @@ Address=fd5d:e0ef:e7e3::80/128
 # Resolver für eigene Geräte
 Address=172.22.124.21/32
 Address=fd5d:e0ef:e7e3::21/128
+# Grafana, nur für eigene Geräte
+Address=172.22.124.22/32

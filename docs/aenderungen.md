@@ -64,6 +64,12 @@ Am 24.12.2026 neu: DNS-Server für `t0biii.dn42` und die eigenen Netze, dazu die
 unter `status.t0biii.dn42` mit HTTPS und ein Zugang fürs Handy mit eigenem Resolver.
 Einzelheiten in [dns.md](dns.md), [statusseite.md](statusseite.md) und [handy.md](handy.md).
 
+## 8. Grafana
+
+Am 24.12.2026 neu: Grafana mit Verlauf über 90 Tage, nur über den Tunnel `handy` erreichbar.
+Der eigene Resolver zählt dafür Anfragen, speichert aber keine Namen.
+Einzelheiten in [grafana.md](grafana.md).
+
 ## Zurücknehmen
 
 Die Befehle gelten für die Punkte 1 bis 5. Das Backup enthält `max version 1;` nicht,

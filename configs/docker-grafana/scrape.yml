@@ -1,0 +1,20 @@
+global:
+    scrape_interval: 30s
+scrape_configs:
+    - job_name: node
+      static_configs:
+          - targets: ["192.168.93.1:9100"]
+            labels: { instance: t0biii-dn42-01 }
+      # Werte über den Exporter selbst weglassen
+      metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: (go|process|promhttp|node_scrape|node_time_clocksource)_.*
+            action: drop
+    - job_name: victoriametrics
+      static_configs:
+          - targets: ["127.0.0.1:8428"]
+      # Nur was die Dashboards brauchen
+      metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: vm_data_size_bytes|vm_free_disk_space_bytes|vm_rows|vm_storage_is_read_only
+            action: keep
