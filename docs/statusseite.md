@@ -1,6 +1,6 @@
 # Statusseite
 
-<https://dn24-status.t0biii.dev>, im dn42 <https://status.t0biii.dn42> oder mit `http://`
+<https://dn42-status.t0biii.dev>, im dn42 <https://status.t0biii.dn42> oder mit `http://`
 
 Zeigt, ob die Peers verbunden sind, wie viele Netze bekannt sind und ob die
 ROA-Prüfung läuft, dazu den Verlauf der letzten 24 Stunden.
@@ -129,7 +129,7 @@ Free-Tarif nicht ([Doku](https://developers.cloudflare.com/dns/zone-setups/parti
    ```
 
 3. Beim Tunnel eine Route vom Typ *Published application* anlegen: Hostname
-   `dn24-status.t0biii.dev`, Service-URL `http://status:8080`. Den DNS-Eintrag legt
+   `dn42-status.t0biii.dev`, Service-URL `http://status:8080`. Den DNS-Eintrag legt
    Cloudflare selbst an ([Doku](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)).
 4. `cd /opt/docker-status && docker compose up -d`
 
