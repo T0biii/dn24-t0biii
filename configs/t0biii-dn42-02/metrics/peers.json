@@ -1,0 +1,20 @@
+{
+  "host": "t0biii-dn42-02",
+  "asn": 4242422449,
+  "rpki_protocol": "rpki_dn42",
+  "dns": {
+    "name": "ns2.t0biii.dn42",
+    "server": "fd5d:e0ef:e7e3::54",
+    "resolver": "172.20.0.53",
+    "control": "/run/nsd/nsd.ctl",
+    "zones": [
+      {"name": "t0biii.dn42", "file": "/var/lib/nsd/t0biii.dn42.zone"},
+      {"name": "16/28.124.22.172.in-addr.arpa", "file": "/var/lib/nsd/172.22.124.16_28.zone"},
+      {"name": "3.e.7.e.f.e.0.e.d.5.d.f.ip6.arpa", "file": "/var/lib/nsd/fd5d-e0ef-e7e3.zone"}
+    ]
+  },
+  "peers": [],
+  "internal": [
+    {"name": "Router 1", "protocols": ["ibgp_dn42_01"], "interface": "dn42-01"}
+  ]
+}

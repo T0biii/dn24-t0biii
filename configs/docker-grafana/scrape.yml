@@ -5,6 +5,9 @@ scrape_configs:
       static_configs:
           - targets: ["192.168.93.1:9100"]
             labels: { instance: t0biii-dn42-01 }
+          # Router Wien, durch den Tunnel dn42-02
+          - targets: ["172.22.124.30:9100"]
+            labels: { instance: t0biii-dn42-02 }
       # Werte über den Exporter selbst weglassen
       metric_relabel_configs:
           - source_labels: [__name__]

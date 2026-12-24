@@ -1,0 +1,27 @@
+[Unit]
+Description=Collect dn42 status for Grafana
+After=bird.service nsd.service
+
+[Service]
+Type=oneshot
+# bird darf die Sockets von BIRD und NSD lesen, NET_ADMIN braucht "wg show"
+User=bird
+Group=bird
+SupplementaryGroups=nsd
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+StateDirectory=dn42-status
+UMask=0022
+ExecStart=/usr/bin/python3 -I /opt/dn42-metrics/collect.py /opt/dn42-metrics/peers.json /var/lib/dn42-status
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=fd5d:e0ef:e7e3::54 172.20.0.53 fe80::/10
+TimeoutStartSec=45

@@ -8,6 +8,7 @@ define PEERS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", 
 define TUNNELS = { "g-load", "iEdon", "lare", "sidereal", "natlan", "routedbits", "andrew", "dn42-02", "vm-home", "handy", "pc" }
 define SERVICES = { "br-dn42dns", "br-dn42web" }
 define GRAFANA = "br-dn42graf"
+define WIEN = "dn42-02"
 define CLIENTS = { "handy", "pc" }
 define RESOLVER4 = 172.22.124.21
 define RESOLVER6 = fd5d:e0ef:e7e3::21
@@ -45,7 +46,8 @@ table inet dn42 {
 		# DNS und Statusseite (Docker) nur aus dem dn42, selbst bauen sie nichts auf
 		iifname $WAN oifname $SERVICES drop
 		iifname $SERVICES ct state new drop
-		# Grafana nur für eigene Geräte, selbst baut es nichts auf
+		# Grafana nur für eigene Geräte, selbst fragt es nur die Metriken in Wien ab
+		iifname $GRAFANA oifname $WIEN ip daddr 172.22.124.30 tcp dport 9100 ct state new accept
 		oifname $GRAFANA iifname != $GRAFANA iifname != $CLIENTS ct state new drop
 		iifname $GRAFANA oifname != $GRAFANA ct state new drop
 		iifname $CLIENTS oifname $GRAFANA accept
@@ -54,5 +56,10 @@ table inet dn42 {
 		oifname $CLIENTS ct state new drop
 		# MSS an die Tunnel-MTU anpassen
 		oifname $TUNNELS tcp flags & (syn | rst) == syn tcp option maxseg size set rt mtu
+	}
+	chain postrouting {
+		# Vor den Docker-Regeln: Der Tunnel hat nur Link-Local, Docker nähme eine falsche Adresse
+		type nat hook postrouting priority srcnat - 1; policy accept;
+		oifname $WIEN ip saddr 192.168.93.0/28 snat ip to 172.22.124.17
 	}
 }

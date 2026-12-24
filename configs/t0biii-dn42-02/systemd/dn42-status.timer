@@ -1,0 +1,10 @@
+[Unit]
+Description=Collect dn42 status every minute
+
+[Timer]
+OnBootSec=30
+OnCalendar=minutely
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target
