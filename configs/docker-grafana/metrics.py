@@ -159,6 +159,8 @@ def containers():
         cid, name, state = line.split()
         if name.startswith("dn42"):
             usage(name, CGROUP / f"docker-{cid}.scope", state == "running")
+        if name == "dn42resolver":
+            resolver()
 
 
 def main():
@@ -174,7 +176,6 @@ def main():
     for unit in sys.argv[4:]:
         usage(unit, CGROUP / f"{unit}.service")
     if Path(DOCKER).exists():
-        resolver()
         containers()
     # Prometheus will alle Zeilen einer Metrik am Stück
     lines.sort(key=lambda s: (s.split()[2] if s[0] == "#" else s.split("{")[0], s[0] != "#"))
