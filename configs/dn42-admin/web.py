@@ -12,6 +12,7 @@ import json
 import os
 import secrets
 import socket
+import ssl
 import subprocess
 import sys
 import threading
@@ -27,6 +28,7 @@ MAX_BODY = 32 * 1024
 IDLE, LIFETIME = 3600, 12 * 3600
 SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
 
+TLS = None  # Name, unter dem die Seite per HTTPS läuft, None = noch kein Zertifikat
 sessions, lock = {}, threading.Lock()
 login_lock, blocked = threading.Lock(), {"fails": 0, "until": 0.0}
 slots = threading.BoundedSemaphore(8)
@@ -40,6 +42,14 @@ def make_hash(password):
 def password_ok(password, stored):
     salt, want = (base64.b64decode(x) for x in stored.strip().split(":"))
     return hmac.compare_digest(hashlib.scrypt(password.encode(), salt=salt, **SCRYPT), want)
+
+
+def cookie_name():
+    return "__Host-dn42admin" if TLS else "dn42admin"
+
+
+def make_cookie(value, age):
+    return f"{cookie_name()}={value}; Path=/; Max-Age={age}; HttpOnly; SameSite=Strict" + ("; Secure" if TLS else "")
 
 
 def ask_agent(router, request):
@@ -76,6 +86,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
                          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        if TLS:
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         if cookie is not None:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
@@ -83,11 +95,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def host_ok(self):
         """Gegen DNS-Rebinding: nur die eigenen Namen gelten."""
-        return self.headers.get("Host", "").lower() in CFG["hosts"]
+        return self.headers.get("Host", "").lower() in ([TLS] if TLS else CFG["hosts"])
 
     def session(self):
         try:
-            token = SimpleCookie(self.headers.get("Cookie", ""))["dn42admin"].value
+            token = SimpleCookie(self.headers.get("Cookie", ""))[cookie_name()].value
         except (KeyError, CookieError):
             return None
         now = time.time()
@@ -111,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         origin = self.headers.get("Origin", "")
         # Eigener Header und JSON: Fremde Seiten können das ohne CORS-Freigabe nicht senden
-        if not self.host_ok() or origin != "http://" + self.headers["Host"].lower() \
+        if not self.host_ok() or origin != ("https://" if TLS else "http://") + self.headers["Host"].lower() \
                 or self.headers.get("X-Dn42-Admin") != "1" \
                 or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
             self.close_connection = True
@@ -134,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/logout":
             with lock:
                 sessions.pop(token, None)
-            return self.send(200, {"ok": True}, cookie="dn42admin=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")
+            return self.send(200, {"ok": True}, cookie=make_cookie("", 0))
         if self.path == "/api/routers":
             return self.send(200, {"ok": True, "routers": [r["name"] for r in CFG["routers"]]})
         if self.path != "/api/agent":
@@ -174,10 +186,54 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             sessions[token] = {"start": now, "seen": now}
         print(f"{self.client_address[0]}: angemeldet", file=sys.stderr, flush=True)
-        self.send(200, {"ok": True}, cookie=f"dn42admin={token}; Path=/; Max-Age={LIFETIME}; HttpOnly; SameSite=Strict")
+        self.send(200, {"ok": True}, cookie=make_cookie(token, LIFETIME))
 
     def log_message(self, *args):
         pass
+
+
+class Redirect(BaseHTTPRequestHandler):
+    """Port 80, sobald es HTTPS gibt."""
+    timeout = 15
+    server_version, sys_version = "dn42-admin", ""
+
+    def do_GET(self):
+        self.send_response(308)
+        self.send_header("Location", f"https://{TLS}/")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+class TLSServer(ThreadingHTTPServer):
+    """Liest ein erneuertes Zertifikat bei der nächsten Verbindung, Anmeldungen bleiben bestehen."""
+
+    def __init__(self, address, handler, pem):
+        super().__init__(address, handler)
+        self.pem, self.stamp = pem, os.stat(pem).st_mtime_ns
+        self.context = self.load()
+
+    def load(self):
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(self.pem)
+        return context
+
+    def get_request(self):
+        sock, address = super().get_request()
+        try:
+            stamp = os.stat(self.pem).st_mtime_ns
+            if stamp != self.stamp:
+                self.stamp, self.context = stamp, self.load()
+        except (OSError, ssl.SSLError) as e:
+            print(f"Zertifikat nicht lesbar: {type(e).__name__}", file=sys.stderr, flush=True)
+        # Handshake erst im Thread der Verbindung, sonst hält eine langsame alle anderen auf
+        return self.context.wrap_socket(sock, server_side=True, do_handshake_on_connect=False), address
+
+    def handle_error(self, request, address):
+        if not isinstance(sys.exc_info()[1], (OSError, ssl.SSLError)):
+            super().handle_error(request, address)
 
 
 if __name__ == "__main__":
@@ -191,4 +247,11 @@ if __name__ == "__main__":
             CFG = json.load(f)
         host, port = CFG["listen"]
         # Die Adresse auf dn42svc kann beim Booten noch fehlen, systemd versucht es dann erneut
-        ThreadingHTTPServer((host, port), Handler).serve_forever()
+        tls = CFG.get("tls")
+        if tls and os.path.exists(tls["pem"]):
+            TLS = tls["host"]
+            secure = TLSServer((host, tls["port"]), Handler, tls["pem"])
+            threading.Thread(target=ThreadingHTTPServer((host, port), Redirect).serve_forever, daemon=True).start()
+            secure.serve_forever()
+        else:
+            ThreadingHTTPServer((host, port), Handler).serve_forever()

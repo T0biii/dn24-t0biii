@@ -32,12 +32,14 @@ muc)
   nft -c -f configs/nftables/dn42.nft
   agent configs/dn42-admin/agent.json "${2:?Adresse fehlt}"
   # Firewall zuerst, damit die neue Adresse nie offen ist
-  ! extend configs/nftables/dn42.nft /etc/nftables-dn42.nft 'define ADMIN' || nft -f /etc/nftables-dn42.nft
+  ! extend configs/nftables/dn42.nft /etc/nftables-dn42.nft 'tcp dport { 80, 443 }' || nft -f /etc/nftables-dn42.nft
   ! extend configs/systemd-network/dn42svc.network /etc/systemd/network/dn42svc.network '172.22.124.25/32' || networkctl reload
-  ! extend configs/docker-resolver/unbound.conf /opt/docker-resolver/unbound.conf 'admin.t0biii.dn42' || docker restart dn42resolver
+  ! extend configs/docker-resolver/unbound.conf /opt/docker-resolver/unbound.conf 'dn42-admin.t0biii.dev' || docker restart dn42resolver
   install -m 755 configs/dn42-admin/web.py /opt/dn42-admin/
   install -d /opt/dn42-admin/site && install -m 644 configs/dn42-admin/site/* /opt/dn42-admin/site/
   install -m 644 configs/dn42-admin/web.json /etc/dn42-admin/
+  install -m 755 configs/dn42-admin/cert-deploy.sh /opt/dn42-admin/
+  install -d -m 700 -o 10104 -g 10104 /var/lib/dn42-admin-cert
   if [ ! -e /etc/dn42-admin/password ]; then
     (umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=' > /root/dn42-admin-password)
     python3 -I -c 'import importlib.util as u, sys
@@ -49,9 +51,9 @@ print(m.make_hash(sys.stdin.read().strip()))' < /root/dn42-admin-password | inst
     chown dn42admin: /etc/dn42-admin/id_ed25519
   fi
   install -m 644 configs/systemd/dn42-admin.service configs/systemd/dn42-admin-agent.socket \
-    configs/systemd/dn42-admin-agent@.service /etc/systemd/system/
+    configs/systemd/dn42-admin-agent@.service configs/systemd/dn42-admin-cert.* /etc/systemd/system/
   systemctl daemon-reload
-  systemctl enable --now dn42-admin-agent.socket dn42-admin.service
+  systemctl enable --now dn42-admin-agent.socket dn42-admin.service dn42-admin-cert.timer
   systemctl restart dn42-admin.service
   echo; echo "Startpasswort: /root/dn42-admin-password"
   echo "SSH-Schlüssel für Wien (öffentlicher Teil):"; cat /etc/dn42-admin/id_ed25519.pub

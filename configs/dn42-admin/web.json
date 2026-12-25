@@ -1,6 +1,7 @@
 {
   "listen": ["172.22.124.25", 80],
   "hosts": ["admin.t0biii.dn42", "172.22.124.25"],
+  "tls": {"host": "dn42-admin.t0biii.dev", "port": 443, "pem": "/etc/dn42-admin/tls.pem"},
   "password_file": "/etc/dn42-admin/password",
   "routers": [
     {"name": "router-muc-1", "socket": "/run/dn42-admin/agent.sock"},

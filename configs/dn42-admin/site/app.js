@@ -250,6 +250,10 @@ function recordForm(zone, types, old) {
 
 async function dnsView() {
   const d = await agent(routers[0], "dns-list");
+  const local = d.local.length > 0 && el("section", {}, el("h2", {}, "Nur für eigene Geräte"),
+    el("p", { className: "muted" }, "Diese Namen kennt nur dein eigener Resolver. Im öffentlichen dn42 gibt es sie nicht. Ändern geht nur auf dem Server in unbound.conf."),
+    el("div", { className: "scroll" }, el("table", {}, el("tr", {}, ["Name", "Typ", "Wert"].map((t) => el("th", {}, t))),
+      d.local.map((r) => el("tr", {}, el("td", {}, r.name), el("td", {}, r.type), el("td", {}, r.value))))));
   return [el("p", { className: "muted" }, "Gepflegt wird auf ns1 in München. ns2 in Wien holt jede Änderung gleich danach ab."),
     ...d.zones.map((z) => el("section", {}, el("div", { className: "row" }, el("div", {}, el("h2", { style: "margin-bottom:0" }, z.name),
       el("span", { className: "muted" }, z.error || `Seriennummer ${z.serial}`)), !z.error && button("Neuer Eintrag", () => recordForm(z, d.types), "primary")),
@@ -257,7 +261,7 @@ async function dnsView() {
       z.records.map((r) => { const old = { name: r.name, type: r.type, value: r.value, ttl: r.ttl };
         return el("tr", {}, el("td", {}, r.name), el("td", {}, r.type), el("td", {}, r.value), el("td", {}, r.fixed ? el("span", { className: "muted" }, "Registry") : [
           button("Ändern", () => recordForm(z, d.types, old)), " ",
-          button("Entfernen", (e) => busy(e, () => propose(routers[0], "dns-change", { zone: z.name, old, ptr: true })), "danger")])); })))))];
+          button("Entfernen", (e) => busy(e, () => propose(routers[0], "dns-change", { zone: z.name, old, ptr: true })), "danger")])); }))))), local].filter(Boolean);
 }
 
 // --- Verlauf ---

@@ -41,7 +41,7 @@ table inet dn42 {
 		iifname $CLIENTS ip daddr $RESOLVER4 meta l4proto { tcp, udp } th dport 53 accept
 		iifname $CLIENTS ip6 daddr $RESOLVER6 meta l4proto { tcp, udp } th dport 53 accept
 		# und die Verwaltungsoberfläche
-		iifname $CLIENTS ip daddr $ADMIN tcp dport 80 accept
+		iifname $CLIENTS ip daddr $ADMIN tcp dport { 80, 443 } accept
 		iifname $CLIENTS reject
 	}
 	chain forward {

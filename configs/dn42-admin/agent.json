@@ -18,6 +18,7 @@
   "state_dir": "/var/lib/dn42-admin",
   "backup_dir": "/var/backups/dn42-admin",
   "dns": {
+    "local_file": "/opt/docker-resolver/unbound.conf",
     "zones": [
       {"name": "t0biii.dn42", "file": "/opt/docker-dns/zones/t0biii.dn42.zone"},
       {"name": "16/28.124.22.172.in-addr.arpa", "file": "/opt/docker-dns/zones/172.22.124.16_28.zone", "network": "172.22.124.16/28"},

@@ -975,7 +975,10 @@ def a_dns_list(cfg, req):
         except Fail as e:
             zone["error"], zone["records"] = str(e), []
         out.append(zone)
-    return {"zones": out, "types": RECORD_TYPES}
+    # Namen, die nur der Resolver für eigene Geräte kennt
+    local = [{"name": n, "type": t, "value": v} for n, t, v in re.findall(
+        r'^\s*local-data:\s*"(\S+?)\.?\s+(?:IN\s+)?(\w+)\s+([^"]+)"', read(cfg["dns"].get("local_file", "")) or "", re.M)]
+    return {"zones": out, "types": RECORD_TYPES, "local": local}
 
 
 def a_dns_change(cfg, req):

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the certificate of the dn42 admin web interface daily
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
