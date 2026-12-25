@@ -181,6 +181,21 @@ refused("dns-change", "Registry", zone=Z, old={"name": "ns1", "type": "A", "valu
 refused("dns-change", "Registry", zone=Z, new={"name": "ns1", "type": "A", "value": "172.22.124.27"})
 refused("dns-change", "Name", zone=Z, new={"name": "a b\n$INCLUDE /etc/shadow", "type": "A", "value": "172.22.124.27"})
 refused("dns-change", "TXT", zone=Z, new={"name": "t", "type": "TXT", "value": 'x"\nq IN A 1.1.1.1'})
+conf = open(W + "/unbound.conf").read()
+change("local-change", zone=Z, new={"name": "intern", "type": "A", "value": "172.22.124.28"})
+change("local-change", zone=Z, new={"name": "intern", "type": "AAAA", "value": "fd5d:e0ef:e7e3::28"})
+change("local-change", zone=Z, old={"name": "intern", "type": "A", "value": "172.22.124.28"},
+       new={"name": "intern", "type": "A", "value": "172.22.124.29"})
+t = open(W + "/unbound.conf").read()
+assert t.count('"intern.t0biii.dn42." redirect') == 1 and "intern.t0biii.dn42. A 172.22.124.29" in t and "124.28" not in t
+assert has(Z, "intern", "AAAA", "fd5d:e0ef:e7e3::28") and has(Z, "admin", "A", "172.22.124.25")
+assert "intern" not in open(W + "/zones/t0biii.dn42.zone").read()
+for r in (("A", "172.22.124.29"), ("AAAA", "fd5d:e0ef:e7e3::28")):
+    change("local-change", zone=Z, old={"name": "intern", "type": r[0], "value": r[1]})
+assert open(W + "/unbound.conf").read() == conf
+refused("local-change", "gesperrt", zone=Z, old={"name": "admin", "type": "A", "value": "172.22.124.25"})
+refused("local-change", "öffentlichen Zone", zone=Z, new={"name": "router", "type": "A", "value": "172.22.124.29"})
+refused("local-change", "ganze Zone", zone=Z, new={"name": "@", "type": "A", "value": "172.22.124.29"})
 step("DNS mit Reverse-Einträgen und Seriennummer")
 
 # --- Entfernen und alles zurücknehmen ---

@@ -32,6 +32,7 @@ cp -r "$REPO"/configs/bird/* /etc/bird/
 cp "$REPO/configs/nftables/dn42.nft" "$W/dn42.nft"
 cp "$REPO/configs/docker-status/peers.json" "$W/peers.json"
 cp "$REPO"/configs/docker-dns/zones/* "$W/zones/"
+cp "$REPO/configs/docker-resolver/unbound.conf" "$W/unbound.conf"
 # Ein Peer im alten Format (Schlüssel in der Config), nicht verbunden
 cat > /etc/wireguard/sidereal.conf <<C
 [Interface]
@@ -64,7 +65,8 @@ c.update(endpoint_host="router.example", nft_file=w + "/dn42.nft", status_file=w
          state_dir=w + "/admin", backup_dir=w + "/backup")
 for z in c["dns"]["zones"]:
     z["file"] = z["file"].replace("/opt/docker-dns/zones", w + "/zones")
-c["dns"].update(checkzone=["checkzone"], reload=["zonereload"])
+c["dns"].update(checkzone=["checkzone"], reload=["zonereload"], local_file=w + "/unbound.conf",
+                local_check=["grep", "-q", "^server:"], local_reload=["zonereload"])
 json.dump(c, open(w + "/agent.json", "w"))
 P
 nft -f "$W/dn42.nft"

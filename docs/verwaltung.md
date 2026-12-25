@@ -7,7 +7,7 @@ Passwort. Sie läuft auf Router 1 und verwaltet von dort auch [Wien](router-wien
 |---|---|
 | Peers | prüfen, anlegen, ändern, entfernen, Ping, Tunnel und BGP-Session schalten, Angaben für die Gegenseite |
 | BIRD | Sessions ansehen, Route nachschlagen |
-| DNS | Einträge der drei [eigenen Zonen](dns.md), Reverse-Einträge auf Wunsch gleich mit; Namen nur für eigene Geräte ansehen |
+| DNS | Einträge der drei [eigenen Zonen](dns.md), Reverse-Einträge auf Wunsch gleich mit; dazu Namen nur für eigene Geräte (`unbound.conf` des [Resolvers](geraete.md#resolver)), der dafür kurz neu startet |
 | Verlauf | die letzten 50 Änderungen je Router, Zurücknehmen |
 
 Nicht hier: neue eigene Geräte, die Verbindung zwischen den Routern, Filter und Grundeinstellungen

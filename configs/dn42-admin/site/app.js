@@ -24,7 +24,7 @@ async function api(path, body = {}) {
     });
     data = await res.json();
   } catch { throw new Error("Keine Verbindung zur Verwaltung. Ist der Tunnel an?"); }
-  if (res.status === 401) { $("dialog").close(); login(); }
+  if (res.status === 401) { $("dialog").close(); login(); }  // nach der Anmeldung lädt die Seite neu, auch alte Tabs sind dann aktuell
   if (!res.ok || data.ok === false) throw new Error(data.error || "Fehler " + res.status);
   return data;
 }
@@ -232,36 +232,35 @@ function birdView() {
 const HINTS = { A: "172.22.124.25", AAAA: "fd5d:e0ef:e7e3::25", CNAME: "router.t0biii.dn42", TXT: "beliebiger Text", MX: "10 mail.t0biii.dn42",
   SRV: "0 5 443 host.t0biii.dn42", PTR: "host.t0biii.dn42", NS: "ns1.example.dn42", CAA: '0 issue "…"' };
 
-function recordForm(zone, types, old) {
+function recordForm(zone, types, old, local = false) {
+  if (local) types = ["A", "AAAA"];
   const value = field("Wert", "value", old?.value, { required: true });
   const type = select("Typ", "type", types.map((t) => [t, t]), old?.type || (zone.reverse ? "PTR" : "AAAA"));
   const hint = () => { value.querySelector("input").placeholder = HINTS[type.querySelector("select").value]; };
   type.addEventListener("change", hint); hint();
   const form = el("form", { onsubmit: (e) => { e.preventDefault(); busy(e, () => {
     const v = values(form);
-    return propose(routers[0], "dns-change", { zone: zone.name, old, new: { name: v.name, type: v.type, value: v.value, ttl: v.ttl }, ptr: !!v.ptr });
+    return propose(routers[0], local || v.local ? "local-change" : "dns-change", { zone: zone.name, old, new: { name: v.name, type: v.type, value: v.value, ttl: v.ttl }, ptr: !!v.ptr });
   }); } },
   field(`Name (@ für ${zone.name} selbst)`, "name", old?.name, { required: true }), type, el("div", { className: "wide" }, value),
-  field("TTL in Sekunden (leer = Vorgabe der Zone)", "ttl", old?.ttl, { inputMode: "numeric" }),
-  !zone.reverse && el("label", { className: "check" }, el("input", { type: "checkbox", name: "ptr", checked: true }), "Reverse-Eintrag mitpflegen"),
+  !local && field("TTL in Sekunden (leer = Vorgabe der Zone)", "ttl", old?.ttl, { inputMode: "numeric" }),
+  !zone.reverse && !old && el("label", { className: "check" }, el("input", { type: "checkbox", name: "local" }), "Nur für eigene Geräte, nicht im öffentlichen dn42 (A und AAAA)"),
+  !zone.reverse && !local && el("label", { className: "check" }, el("input", { type: "checkbox", name: "ptr", checked: true }), "Reverse-Eintrag mitpflegen"),
   el("div", { className: "buttons wide" }, el("button", { className: "primary" }, "Vorschau"), closeButton("Abbrechen")));
   dialog(old ? "Eintrag ändern" : "Neuer Eintrag", form);
 }
 
 async function dnsView() {
   const d = await agent(routers[0], "dns-list");
-  const local = d.local.length > 0 && el("section", {}, el("h2", {}, "Nur für eigene Geräte"),
-    el("p", { className: "muted" }, "Diese Namen kennt nur dein eigener Resolver. Im öffentlichen dn42 gibt es sie nicht. Ändern geht nur auf dem Server in unbound.conf."),
-    el("div", { className: "scroll" }, el("table", {}, el("tr", {}, ["Name", "Typ", "Wert"].map((t) => el("th", {}, t))),
-      d.local.map((r) => el("tr", {}, el("td", {}, r.name), el("td", {}, r.type), el("td", {}, r.value))))));
-  return [el("p", { className: "muted" }, "Gepflegt wird auf ns1 in München. ns2 in Wien holt jede Änderung gleich danach ab."),
+  return [el("p", { className: "muted" }, "Gepflegt wird auf ns1 in München. ns2 in Wien holt jede Änderung gleich danach ab. Namen mit „nur eigene Geräte“ kennt nur dein eigener Resolver, im öffentlichen dn42 gibt es sie nicht."),
     ...d.zones.map((z) => el("section", {}, el("div", { className: "row" }, el("div", {}, el("h2", { style: "margin-bottom:0" }, z.name),
       el("span", { className: "muted" }, z.error || `Seriennummer ${z.serial}`)), !z.error && button("Neuer Eintrag", () => recordForm(z, d.types), "primary")),
     el("div", { className: "scroll" }, el("table", {}, el("tr", {}, ["Name", "Typ", "Wert", ""].map((t) => el("th", {}, t))),
-      z.records.map((r) => { const old = { name: r.name, type: r.type, value: r.value, ttl: r.ttl };
-        return el("tr", {}, el("td", {}, r.name), el("td", {}, r.type), el("td", {}, r.value), el("td", {}, r.fixed ? el("span", { className: "muted" }, "Registry") : [
-          button("Ändern", () => recordForm(z, d.types, old)), " ",
-          button("Entfernen", (e) => busy(e, () => propose(routers[0], "dns-change", { zone: z.name, old, ptr: true })), "danger")])); }))))), local].filter(Boolean);
+      z.records.map((r) => { const old = { name: r.name, type: r.type, value: r.value, ttl: r.ttl }, action = r.local ? "local-change" : "dns-change";
+        return el("tr", {}, el("td", {}, r.name), el("td", {}, r.type), el("td", {}, r.value, r.local && el("span", { className: "tag" }, "nur eigene Geräte")),
+          el("td", {}, r.fixed ? el("span", { className: "muted" }, r.local ? "diese Seite" : "Registry") : [
+          button("Ändern", () => recordForm(z, d.types, old, r.local)), " ",
+          button("Entfernen", (e) => busy(e, () => propose(routers[0], action, { zone: z.name, old, ptr: true })), "danger")])); })))))];
 }
 
 // --- Verlauf ---
@@ -282,9 +281,10 @@ const TABS = { Peers: peersView, BIRD: birdView, DNS: dnsView, Verlauf: historyV
 async function show(next = tab) {
   const mine = ++turn;
   tab = next;
+  sessionStorage.setItem("tab", tab);
   $("nav").hidden = false;
   $("nav").replaceChildren(...Object.keys(TABS).map((t) => el("button", { type: "button", onclick: () => { note(); show(t); }, ...(t === tab ? { "aria-current": "page" } : {}) }, t)),
-    button("Neu laden", () => { note(); show(); }), button("Abmelden", (e) => busy(e, async () => { await api("logout"); login(); })));
+    button("Neu laden", () => location.reload()), button("Abmelden", (e) => busy(e, async () => { await api("logout"); login(); })));
   $("view").replaceChildren(el("p", { className: "muted" }, "Lade …"));
   try {
     if (tab === "Peers" || tab === "BIRD") {
@@ -299,13 +299,18 @@ async function show(next = tab) {
 function login() {
   turn++;
   $("nav").hidden = true;
-  const form = el("form", { onsubmit: (e) => { e.preventDefault(); busy(e, async () => { await api("login", values(form)); note(); await start(); }); } },
+  const form = el("form", { onsubmit: (e) => { e.preventDefault(); busy(e, async () => { await api("login", values(form)); location.reload(); }); } },
     el("label", { className: "wide" }, "Passwort", el("input", { type: "password", name: "password", required: true, autocomplete: "current-password" })),
     el("div", { className: "buttons wide" }, el("button", { className: "primary" }, "Anmelden")));
   $("view").replaceChildren(el("section", { className: "card" }, form));
   form.querySelector("input").focus();
 }
 
-async function start() { routers = (await api("routers")).routers; await show(); }
-$("plain").hidden = location.protocol === "https:";
+async function start() {
+  routers = (await api("routers")).routers;
+  const last = sessionStorage.getItem("tab");
+  await show(last in TABS ? last : tab);
+}
+// Den Hinweis auf HTTPS erst zeigen, wenn es ein Zertifikat gibt
+$("plain").hidden = location.protocol === "https:" || document.querySelector("main").dataset.https !== "yes";
 start().catch(() => {});

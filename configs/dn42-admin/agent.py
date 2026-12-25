@@ -237,6 +237,10 @@ class Change:
             if z["file"] in self.paths():
                 run(*cfg["dns"]["checkzone"], z["name"], "-", data=self.new[z["file"]])
 
+        local = cfg.get("dns", {}).get("local_file")
+        if local in self.paths():
+            run(*cfg["dns"]["local_check"], data=self.new[local])
+
     def _write(self, path, text):
         if text is None:
             if os.path.exists(path):
@@ -288,6 +292,8 @@ class Change:
             bird_configure()
         if any(z["file"] in new for z in cfg.get("dns", {}).get("zones", [])):
             run(*cfg["dns"]["reload"])
+        if cfg.get("dns", {}).get("local_file") in new:
+            run(*cfg["dns"]["local_reload"])
 
     def apply(self):
         if not self.paths():
@@ -975,10 +981,71 @@ def a_dns_list(cfg, req):
         except Fail as e:
             zone["error"], zone["records"] = str(e), []
         out.append(zone)
-    # Namen, die nur der Resolver für eigene Geräte kennt
-    local = [{"name": n, "type": t, "value": v} for n, t, v in re.findall(
-        r'^\s*local-data:\s*"(\S+?)\.?\s+(?:IN\s+)?(\w+)\s+([^"]+)"', read(cfg["dns"].get("local_file", "")) or "", re.M)]
-    return {"zones": out, "types": RECORD_TYPES, "local": local}
+    # Namen, die nur der Resolver für eigene Geräte kennt, einsortiert bei ihrer Zone
+    for r in local_records(read(cfg["dns"].get("local_file", "")) or ""):
+        zone = next((z for z in out if r["name"].endswith("." + z["name"])), None)
+        if zone:
+            zone["records"].append({"name": r["name"][:-len(zone["name"]) - 1], "type": r["type"], "ttl": None,
+                                    "value": r["value"], "local": True, "fixed": r["name"] in cfg["dns"].get("local_fixed", [])})
+    return {"zones": out, "types": RECORD_TYPES}
+
+
+LOCAL_DATA = re.compile(r'\s*local-data:\s*"(\S+?)\.?\s+(?:IN\s+)?(\w+)\s+([^"]+?)\s*"')
+
+
+def local_records(text):
+    """Einträge aus der unbound.conf des eigenen Resolvers."""
+    return [{"name": m[1].lower(), "type": m[2].upper(), "value": m[3], "line": i}
+            for i, line in enumerate(text.split("\n")) if (m := LOCAL_DATA.match(line))]
+
+
+def a_local_change(cfg, req):
+    """Wie dns-change, aber nur für eigene Geräte: steht im Resolver und nie in der öffentlichen Zone."""
+    zone, path = req.get("zone"), cfg.get("dns", {}).get("local_file")
+    if not path or zone not in dns_zones(cfg) or zone.endswith(".arpa"):
+        raise Fail("Unbekannte Zone")
+    text, old, new = read(path), req.get("old"), req.get("new")
+    if not isinstance(old, dict) and not isinstance(new, dict):
+        raise Fail("Nichts zu tun")
+    is_zone = lambda line, name: re.match(rf'\s*local-zone:\s*"{re.escape(name)}\.?"', line, re.I)
+    if isinstance(old, dict):
+        full = f"{old.get('name')}.{zone}"
+        r = next((r for r in local_records(text) if (r["name"], r["type"], r["value"]) ==
+                  (full, old.get("type"), old.get("value"))), None)
+        if r is None:
+            raise Fail("Den Eintrag gibt es nicht mehr, bitte neu laden")
+        if full in cfg["dns"].get("local_fixed", []):
+            raise Fail("Unter diesem Namen läuft diese Seite, er ist hier gesperrt")
+        lines = text.split("\n")
+        del lines[r["line"]]
+        if not any(x["name"] == full for x in local_records("\n".join(lines))):
+            lines = [x for x in lines if not is_zone(x, full)]
+        text = "\n".join(lines)
+    if isinstance(new, dict):
+        name, rtype = v_owner(new.get("name"), zone), new.get("type")
+        if name == "@" or "*" in name:
+            raise Fail("Nur für eigene Geräte gehen einzelne Namen, nicht die ganze Zone")
+        if rtype not in ("A", "AAAA"):
+            raise Fail("Nur für eigene Geräte gehen A und AAAA")
+        full, value = f"{name}.{zone}", v_value(rtype, new.get("value"))
+        if any(zone_absolute(r["name"], zone) == full + "." for r in zone_parse(read(dns_zones(cfg)[zone]))):
+            raise Fail("Den Namen gibt es schon in der öffentlichen Zone")
+        recs, lines = local_records(text), text.split("\n")
+        same = [r for r in recs if r["name"] == full]
+        if any((r["type"], r["value"]) == (rtype, value) for r in same):
+            raise Fail("Den Eintrag gibt es schon")
+        if not recs:
+            raise Fail("Stelle für den Eintrag in unbound.conf nicht gefunden")
+        add = [f'    local-data: "{full}. {rtype} {value}"']
+        if not same:
+            add.insert(0, f'    local-zone: "{full}." redirect')
+        at = (same or recs)[-1]["line"] + 1
+        lines[at:at] = add
+        text = "\n".join(lines)
+    verb = "geändert" if old and new else "angelegt" if new else "entfernt"
+    c = Change(cfg, f"DNS {str((new or old).get('name'))[:60]} nur für eigene Geräte {verb}")
+    c.put(path, text)
+    return finish(c, req)
 
 
 def a_dns_change(cfg, req):
@@ -1086,7 +1153,7 @@ def a_undo(cfg, req):
 READ = {"status": a_status, "show": a_show, "ping": a_ping, "dns-list": a_dns_list, "history": a_history}
 WRITE = {"draft": a_draft, "draft-delete": a_draft_delete, "peer-add": a_peer_add, "peer-edit": a_peer_edit,
          "peer-delete": a_peer_delete, "tunnel": a_tunnel, "session": a_session, "dns-change": a_dns_change,
-         "dns-refresh": a_dns_refresh, "undo": a_undo}
+         "dns-refresh": a_dns_refresh, "local-change": a_local_change, "undo": a_undo}
 
 
 def main():

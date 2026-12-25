@@ -29,6 +29,7 @@ MAX_BODY = 32 * 1024
 IDLE, LIFETIME = 3600, 12 * 3600
 SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
 
+HTTPS_ON = False
 sessions, lock = {}, threading.Lock()
 login_lock, blocked = threading.Lock(), {"fails": 0, "until": 0.0}
 slots = threading.BoundedSemaphore(8)
@@ -120,7 +121,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, {"error": "Nicht gefunden"})
         name, ctype = FILES[self.path]
         with open(os.path.join(SITE, name), "rb") as f:
-            self.send(200, f.read(), ctype)
+            data = f.read()
+        if name == "index.html" and HTTPS_ON:
+            data = data.replace(b'data-https="no"', b'data-https="yes"')
+        self.send(200, data, ctype)
 
     def do_POST(self):
         origin = self.headers.get("Origin", "")
@@ -287,6 +291,7 @@ if __name__ == "__main__":
         if tls and os.path.exists(tls["cert"]):
             secure = TLSServer((host, tls["port"]), Handler, tls["cert"], tls["key"])
             threading.Thread(target=secure.serve_forever, daemon=True).start()
+            HTTPS_ON = True
             plain = Redirect if tls.get("redirect") else Handler
         elif tls:
             threading.Thread(target=wait_for_cert, args=(tls,), daemon=True).start()

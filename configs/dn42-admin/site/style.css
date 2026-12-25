@@ -40,7 +40,7 @@ form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(
 form > .wide { grid-column: 1 / -1; }
 label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); align-content: start; }
 label.check { display: flex; align-items: center; gap: 8px; }
-label.check input { min-height: 0; width: 18px; height: 18px; }
+label.check input { flex: none; min-height: 0; width: 18px; height: 18px; }
 label input, label select { width: 100%; font-size: 16px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .scroll { overflow-x: auto; }
@@ -52,6 +52,7 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margi
 dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
 pre { background: var(--page); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow: auto; max-height: 50vh; font: 13px/1.5 ui-monospace, monospace; tab-size: 4; margin: 10px 0 0; }
 pre .add { color: var(--good); } pre .del { color: var(--critical); }
+.tag { display: inline-block; margin-left: 10px; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 details { margin-top: 10px; } summary { cursor: pointer; font-size: 14px; }
 #note:not(:empty) { margin-top: 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 dialog { width: min(860px, calc(100vw - 24px)); max-height: 90vh; overflow: auto; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
