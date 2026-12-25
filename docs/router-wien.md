@@ -3,8 +3,6 @@
 Zweiter dn42-Router, eingerichtet am 24.12.2026. Er nutzt ASN und Netze von
 [Router 1](setup.md) mit und ist per WireGuard und iBGP mit ihm verbunden.
 
-**Offen:** ns2 in der Registry.
-
 | | |
 |---|---|
 | Betriebssystem | Debian 13, virtuelle Maschine unter Incus, 2 Kerne, 4 GB RAM |

@@ -69,7 +69,8 @@ docker exec dn42dns nsd-control stats_noreset | grep -v '=0$'
 
 Neue Zonen auch in `/opt/docker-status/peers.json` unter `dns` eintragen.
 
-`ns1` und seine Adresse stehen auch in der Registry und müssen dort mitgeändert werden.
+`ns1` und `ns2` stehen mit ihren Adressen auch in der Registry und müssen dort mitgeändert
+werden.
 
 ## Aktualisieren
 
