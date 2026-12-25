@@ -250,7 +250,8 @@ class Change:
             mode, uid, gid = 0o600, 0, 0
         else:
             st = os.stat(directory)
-            mode, uid, gid = 0o640, st.st_uid, st.st_gid
+            # Der Dienst bird muss die Datei lesen können, Geheimes steht nur im WireGuard-Ordner
+            mode, uid, gid = 0o644, st.st_uid, st.st_gid
         # Punkt am Anfang: "include peers/*" in BIRD übergeht solche Dateien
         fd, tmp = tempfile.mkstemp(prefix=".dn42-admin-", dir=directory)
         try:
@@ -463,7 +464,9 @@ def nft_edit(cfg, text, name, present):
         items = [i.strip() for i in m["items"].split(",") if i.strip()]
         items = [i for i in items if i != f'"{name}"'] + ([f'"{name}"'] if present else [])
         text = text[:m.start("items")] + " " + ", ".join(items) + " " + text[m.end("items"):]
-    return text
+    # Eine leere Liste lehnt nft ab. Auskommentiert bleibt die Stelle für den nächsten Peer erhalten
+    text = re.sub(r"^(\s*)# (elements = \{ *[^\s}])", r"\1\2", text, flags=re.M)
+    return re.sub(r"^(\s*)(elements = \{\s*\})", r"\1# \2", text, flags=re.M)
 
 
 def drafts(cfg):

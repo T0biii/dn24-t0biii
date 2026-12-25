@@ -91,6 +91,7 @@ for _ in range(40):
 assert all(c["ok"] for c in q["checks"]), q
 assert q["sessions"][0]["info"] == "Established" and q["psk"] and '"test-peer"' in sh("nft list ruleset")
 assert oct(os.stat("/etc/wireguard/test-peer.key").st_mode)[-3:] == "600"
+assert oct(os.stat("/etc/bird/peers/test-peer.conf").st_mode)[-3:] == "644"  # BIRD läuft ohne root
 r = ask("ping", name="test-peer")
 assert r["ms"] is not None and r["latency"] <= 3, r
 step("Peer vorbereitet und angelegt, Handshake, BGP Established, Firewall, Ping")
