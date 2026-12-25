@@ -95,8 +95,8 @@ Die Seite selbst bleibt nur über die Tunnel erreichbar: Die Adresse `172.22.124
 `dn42-admin.t0biii.dev` kennt nur der eigene [Resolver](geraete.md#resolver). Der Name steht aber in den öffentlichen
 Zertifikatslisten.
 
-1. In Cloudflare unter *My Profile > API Tokens* ein Token mit der Vorlage *Edit zone DNS* anlegen,
-   nur für die Zone `t0biii.dev`.
+1. In Cloudflare unter *My Profile > API Tokens* ein Token mit der Vorlage *Edit zone DNS* anlegen.
+   Dazu das Recht *Zone / Zone / Read*, bei *Zone Resources* nur `t0biii.dev`.
 2. Auf Router 1 als root, das Token wird verdeckt abgefragt:
 
    ```sh

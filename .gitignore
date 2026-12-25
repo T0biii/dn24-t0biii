@@ -11,3 +11,4 @@ tunnel-token
 acme/
 cloudflare-token
 tls.pem
+__pycache__/
