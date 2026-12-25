@@ -35,6 +35,8 @@ table inet dn42 {
 		iifname $IBGP ip6 saddr fe80::/64 tcp dport 179 accept
 		# Metriken und Looking Glass nur für Router 1
 		iifname $IBGP ip saddr 172.22.124.17 ip daddr 172.22.124.30 tcp dport { 9100, 9101 } accept
+		# Verwaltung von Router 1 aus (SSH-Schlüssel darf nur den Agenten starten)
+		iifname $IBGP ip saddr 172.22.124.17 ip daddr 172.22.124.30 tcp dport 22 accept
 		iifname @tunnels reject
 	}
 	chain forward {

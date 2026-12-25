@@ -1,0 +1,194 @@
+#!/usr/bin/python3 -I
+"""Weboberfläche zur Verwaltung der dn42-Router. Läuft ohne root auf Router 1.
+
+Prüft Anmeldung und Herkunft und reicht Anfragen an die Agenten weiter: auf Router 1 über
+einen Unix-Socket, in Wien per SSH mit einem Schlüssel, der dort nur den Agenten starten darf.
+"""
+import base64
+import getpass
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import socket
+import subprocess
+import sys
+import threading
+import time
+from http.cookies import CookieError, SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+CONFIG = "/etc/dn42-admin/web.json"
+SITE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "site")
+FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+         "/style.css": ("style.css", "text/css")}
+MAX_BODY = 32 * 1024
+IDLE, LIFETIME = 3600, 12 * 3600
+SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
+
+sessions, lock = {}, threading.Lock()
+login_lock, blocked = threading.Lock(), {"fails": 0, "until": 0.0}
+slots = threading.BoundedSemaphore(8)
+
+
+def make_hash(password):
+    salt = secrets.token_bytes(16)
+    return ":".join(base64.b64encode(x).decode() for x in (salt, hashlib.scrypt(password.encode(), salt=salt, **SCRYPT)))
+
+
+def password_ok(password, stored):
+    salt, want = (base64.b64decode(x) for x in stored.strip().split(":"))
+    return hmac.compare_digest(hashlib.scrypt(password.encode(), salt=salt, **SCRYPT), want)
+
+
+def ask_agent(router, request):
+    data = json.dumps(request).encode() + b"\n"
+    try:
+        if "socket" in router:
+            with socket.socket(socket.AF_UNIX) as s:
+                s.settimeout(120)
+                s.connect(router["socket"])
+                s.sendall(data)
+                s.shutdown(socket.SHUT_WR)
+                raw = b"".join(iter(lambda: s.recv(65536), b""))
+        else:
+            raw = subprocess.run(router["command"], input=data, capture_output=True, timeout=120).stdout
+        return json.loads(raw)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        print(f"{router['name']}: {type(e).__name__}", file=sys.stderr, flush=True)
+        return {"ok": False, "offline": True,
+                "error": f"{router['name']} antwortet nicht. Bei Änderungen vor einem neuen Versuch den Stand prüfen."}
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 15
+    server_version, sys_version = "dn42-admin", ""
+
+    def send(self, status, body, ctype="application/json", cookie=None):
+        data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+                         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        if cookie is not None:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def host_ok(self):
+        """Gegen DNS-Rebinding: nur die eigenen Namen gelten."""
+        return self.headers.get("Host", "").lower() in CFG["hosts"]
+
+    def session(self):
+        try:
+            token = SimpleCookie(self.headers.get("Cookie", ""))["dn42admin"].value
+        except (KeyError, CookieError):
+            return None
+        now = time.time()
+        with lock:
+            for t in [t for t, s in sessions.items() if now - s["seen"] > IDLE or now - s["start"] > LIFETIME]:
+                del sessions[t]
+            if token in sessions:
+                sessions[token]["seen"] = now
+                return token
+        return None
+
+    def do_GET(self):
+        if not self.host_ok():
+            return self.send(421, {"error": "Unbekannter Name"})
+        if self.path not in FILES:
+            return self.send(404, {"error": "Nicht gefunden"})
+        name, ctype = FILES[self.path]
+        with open(os.path.join(SITE, name), "rb") as f:
+            self.send(200, f.read(), ctype)
+
+    def do_POST(self):
+        origin = self.headers.get("Origin", "")
+        # Eigener Header und JSON: Fremde Seiten können das ohne CORS-Freigabe nicht senden
+        if not self.host_ok() or origin != "http://" + self.headers["Host"].lower() \
+                or self.headers.get("X-Dn42-Admin") != "1" \
+                or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
+            self.close_connection = True
+            return self.send(403, {"error": "Abgelehnt"})
+        try:
+            size = int(self.headers.get("Content-Length", ""))
+            if not 0 < size <= MAX_BODY:
+                raise ValueError
+            body = json.loads(self.rfile.read(size))
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            self.close_connection = True
+            return self.send(400, {"error": "Ungültige Anfrage"})
+        if self.path == "/api/login":
+            return self.login(body)
+        token = self.session()
+        if not token:
+            return self.send(401, {"error": "Bitte anmelden"})
+        if self.path == "/api/logout":
+            with lock:
+                sessions.pop(token, None)
+            return self.send(200, {"ok": True}, cookie="dn42admin=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")
+        if self.path == "/api/routers":
+            return self.send(200, {"ok": True, "routers": [r["name"] for r in CFG["routers"]]})
+        if self.path != "/api/agent":
+            return self.send(404, {"error": "Nicht gefunden"})
+        name = body.pop("router", None)
+        router = next((r for r in CFG["routers"] if r["name"] == name), None)
+        if not router:
+            return self.send(400, {"error": "Unbekannter Router"})
+        if not slots.acquire(blocking=False):
+            return self.send(503, {"error": "Gerade laufen zu viele Anfragen"})
+        try:
+            answer = ask_agent(router, body)
+            if answer.get("done"):
+                print(f"{self.client_address[0]} {router['name']}: {answer['done']}", file=sys.stderr, flush=True)
+            if answer.get("dns"):
+                # Schlägt das fehl, holt ns2 die Zone spätestens nach einer Stunde selbst
+                answer["ns2"] = [dict(ask_agent(r, {"action": "dns-refresh"}), router=r["name"])
+                                 for r in CFG["routers"] if r.get("secondary_dns")]
+        finally:
+            slots.release()
+        self.send(200, answer)
+
+    def login(self, body):
+        with login_lock:  # eine Prüfung zur Zeit, scrypt braucht 32 MB
+            if time.time() < blocked["until"]:
+                return self.send(429, {"error": "Zu viele Fehlversuche. Bitte in einer Minute noch einmal."})
+            with open(CFG["password_file"], encoding="ascii") as f:
+                ok = password_ok(str(body.get("password", ""))[:1000], f.read())
+            if not ok:
+                blocked["fails"] += 1
+                if blocked["fails"] >= 5:
+                    blocked.update(fails=0, until=time.time() + 60)
+                print(f"{self.client_address[0]}: Anmeldung fehlgeschlagen", file=sys.stderr, flush=True)
+                return self.send(403, {"error": "Falsches Passwort"})
+            blocked["fails"] = 0
+        token, now = secrets.token_urlsafe(32), time.time()
+        with lock:
+            sessions[token] = {"start": now, "seen": now}
+        print(f"{self.client_address[0]}: angemeldet", file=sys.stderr, flush=True)
+        self.send(200, {"ok": True}, cookie=f"dn42admin={token}; Path=/; Max-Age={LIFETIME}; HttpOnly; SameSite=Strict")
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--hash"]:
+        first = getpass.getpass("Neues Passwort (mindestens 12 Zeichen): ")
+        if len(first) < 12 or first != getpass.getpass("Wiederholen: "):
+            sys.exit("Zu kurz oder nicht gleich")
+        print(make_hash(first))
+    else:
+        with open(sys.argv[1] if len(sys.argv) > 1 else CONFIG, encoding="utf-8") as f:
+            CFG = json.load(f)
+        host, port = CFG["listen"]
+        # Die Adresse auf dn42svc kann beim Booten noch fehlen, systemd versucht es dann erneut
+        ThreadingHTTPServer((host, port), Handler).serve_forever()

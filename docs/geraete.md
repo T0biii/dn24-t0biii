@@ -49,7 +49,7 @@ Aktualisieren: `docker compose build --no-cache && docker compose up -d`.
 
 Das Schlüsselpaar entsteht in der App, auf den Server kommt nur der öffentliche Schlüssel.
 
-1. Freie Adresse und freien Port wählen (nächste: `.25`, `::25`, 42104) und
+1. Freie Adresse und freien Port wählen (nächste: `.26`, `::26`, 42104) und
    `/etc/wireguard/<name>.conf` anlegen (Rechte `600`, ohne `Table` und ohne `Address`):
 
    ```ini

@@ -10,6 +10,8 @@ define SERVICES = { "br-dn42dns", "br-dn42web" }
 define GRAFANA = "br-dn42graf"
 define WIEN = "dn42-02"
 define CLIENTS = { "handy", "pc" }
+# Verwaltungsoberfläche, nur für eigene Geräte
+define ADMIN = 172.22.124.25
 define RESOLVER4 = 172.22.124.21
 define RESOLVER6 = fd5d:e0ef:e7e3::21
 
@@ -26,6 +28,8 @@ table inet dn42 {
 		iifname $WAN ip6 daddr fd5d:e0ef:e7e3::/48 drop
 		# Metriken des Servers (node-exporter) nur für den Grafana-Stack
 		iifname != { $GRAFANA, "lo" } tcp dport 9100 drop
+		# Verwaltungsoberfläche nur für eigene Geräte, auch nicht für Container
+		iifname != $CLIENTS iifname != "lo" ip daddr $ADMIN drop
 		# Fremde Peers: nur Antworten, ICMP und BGP
 		iifname $PEERS ct state established,related accept
 		iifname $PEERS meta l4proto { icmp, ipv6-icmp } accept
@@ -36,6 +40,8 @@ table inet dn42 {
 		iifname $CLIENTS meta l4proto { icmp, ipv6-icmp } accept
 		iifname $CLIENTS ip daddr $RESOLVER4 meta l4proto { tcp, udp } th dport 53 accept
 		iifname $CLIENTS ip6 daddr $RESOLVER6 meta l4proto { tcp, udp } th dport 53 accept
+		# und die Verwaltungsoberfläche
+		iifname $CLIENTS ip daddr $ADMIN tcp dport 80 accept
 		iifname $CLIENTS reject
 	}
 	chain forward {

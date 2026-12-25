@@ -1,0 +1,16 @@
+[Unit]
+Description=dn42 admin agent request
+CollectMode=inactive-or-failed
+
+[Service]
+# Braucht root: schreibt WireGuard, BIRD und Firewall und lädt sie neu
+ExecStart=/usr/bin/python3 -I /opt/dn42-admin/agent.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=150
+NoNewPrivileges=yes
+ProtectSystem=yes
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes

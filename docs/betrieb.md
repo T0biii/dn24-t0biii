@@ -32,6 +32,8 @@ Nach jedem Reboot die Prüfbefehle oben einmal durchgehen.
 
 ## Neuer Peer
 
+Am einfachsten über die [Verwaltungsoberfläche](verwaltung.md). Von Hand:
+
 1. `/etc/wireguard/<name>.conf` nach
    [Vorlage](../configs/wireguard/peer.conf.example) anlegen, Rechte `600`, eigener
    `ListenPort` (nächster freier: 42203). `Table = off` muss gesetzt sein, damit

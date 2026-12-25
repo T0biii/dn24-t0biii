@@ -1,0 +1,18 @@
+{
+  "listen": ["172.22.124.25", 80],
+  "hosts": ["admin.t0biii.dn42", "172.22.124.25"],
+  "password_file": "/etc/dn42-admin/password",
+  "routers": [
+    {"name": "router-muc-1", "socket": "/run/dn42-admin/agent.sock"},
+    {
+      "name": "router-vie-1",
+      "secondary_dns": true,
+      "command": [
+        "ssh", "-T", "-F", "/dev/null", "-i", "/etc/dn42-admin/id_ed25519",
+        "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
+        "-o", "UserKnownHostsFile=/etc/dn42-admin/known_hosts", "-o", "ConnectTimeout=8",
+        "-o", "ServerAliveInterval=10", "dn42admin@172.22.124.30"
+      ]
+    }
+  ]
+}

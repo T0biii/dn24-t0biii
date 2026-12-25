@@ -1,0 +1,28 @@
+[Unit]
+Description=dn42 admin web interface
+Wants=dn42-admin-agent.socket
+After=network-online.target dn42-admin-agent.socket
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/dn42-admin/web.py
+User=dn42admin
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost 172.22.124.16/28
+TasksMax=64
+MemoryMax=192M
+
+[Install]
+WantedBy=multi-user.target

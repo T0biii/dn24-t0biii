@@ -60,6 +60,8 @@ docker exec dn42dns nsd-control stats_noreset | grep -v '=0$'
 
 ## Namen ändern
 
+Am einfachsten über die [Verwaltungsoberfläche](verwaltung.md). Von Hand:
+
 1. Zonendatei in `/opt/docker-dns/zones` anpassen und die Seriennummer erhöhen, bei
    Adressen auch die passende Reverse-Zone.
 2. Prüfen: `docker exec dn42dns nsd-checkzone t0biii.dn42 /etc/nsd/zones/t0biii.dn42.zone`

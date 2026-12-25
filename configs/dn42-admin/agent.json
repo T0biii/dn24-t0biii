@@ -1,0 +1,29 @@
+{
+  "router": "router-muc-1",
+  "location": "München",
+  "asn": 4242422449,
+  "endpoint_host": "<SERVER>",
+  "linklocal": "fe80::e0ef:e7e3",
+  "port_range": [42203, 42299],
+  "reserved_ports": [],
+  "protected": ["dn42-02", "handy", "pc"],
+  "wg_dir": "/etc/wireguard",
+  "bird_dir": "/etc/bird",
+  "nft_file": "/etc/nftables-dn42.nft",
+  "nft_lists": [
+    "define PEERS = \\{(?P<items>[^}]*)\\}",
+    "define TUNNELS = \\{(?P<items>[^}]*)\\}"
+  ],
+  "status_file": "/opt/docker-status/peers.json",
+  "state_dir": "/var/lib/dn42-admin",
+  "backup_dir": "/var/backups/dn42-admin",
+  "dns": {
+    "zones": [
+      {"name": "t0biii.dn42", "file": "/opt/docker-dns/zones/t0biii.dn42.zone"},
+      {"name": "16/28.124.22.172.in-addr.arpa", "file": "/opt/docker-dns/zones/172.22.124.16_28.zone", "network": "172.22.124.16/28"},
+      {"name": "3.e.7.e.f.e.0.e.d.5.d.f.ip6.arpa", "file": "/opt/docker-dns/zones/fd5d-e0ef-e7e3.zone", "network": "fd5d:e0ef:e7e3::/48"}
+    ],
+    "checkzone": ["docker", "exec", "-i", "dn42dns", "nsd-checkzone"],
+    "reload": ["docker", "exec", "dn42dns", "nsd-control", "reload"]
+  }
+}
