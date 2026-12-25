@@ -23,12 +23,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 CONFIG = "/etc/dn42-admin/web.json"
 SITE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "site")
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-         "/style.css": ("style.css", "text/css")}
+         "/style.css": ("style.css", "text/css"),
+         "/dn42-root-ca.crt": ("dn42-root-ca.crt", "application/x-x509-ca-cert")}
 MAX_BODY = 32 * 1024
 IDLE, LIFETIME = 3600, 12 * 3600
 SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
 
-TLS = None  # Name, unter dem die Seite per HTTPS läuft, None = noch kein Zertifikat
 sessions, lock = {}, threading.Lock()
 login_lock, blocked = threading.Lock(), {"fails": 0, "until": 0.0}
 slots = threading.BoundedSemaphore(8)
@@ -42,14 +42,6 @@ def make_hash(password):
 def password_ok(password, stored):
     salt, want = (base64.b64decode(x) for x in stored.strip().split(":"))
     return hmac.compare_digest(hashlib.scrypt(password.encode(), salt=salt, **SCRYPT), want)
-
-
-def cookie_name():
-    return "__Host-dn42admin" if TLS else "dn42admin"
-
-
-def make_cookie(value, age):
-    return f"{cookie_name()}={value}; Path=/; Max-Age={age}; HttpOnly; SameSite=Strict" + ("; Secure" if TLS else "")
 
 
 def ask_agent(router, request):
@@ -75,6 +67,18 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 15
     server_version, sys_version = "dn42-admin", ""
 
+    @property
+    def secure(self):
+        return isinstance(self.connection, ssl.SSLSocket)
+
+    @property
+    def cookie_name(self):
+        return "__Host-dn42admin" if self.secure else "dn42admin"
+
+    def make_cookie(self, value, age):
+        return f"{self.cookie_name}={value}; Path=/; Max-Age={age}; HttpOnly; SameSite=Strict" \
+            + ("; Secure" if self.secure else "")
+
     def send(self, status, body, ctype="application/json", cookie=None):
         data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
         self.send_response(status)
@@ -86,8 +90,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
                          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-        if TLS:
-            self.send_header("Strict-Transport-Security", "max-age=31536000")
         if cookie is not None:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
@@ -95,11 +97,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def host_ok(self):
         """Gegen DNS-Rebinding: nur die eigenen Namen gelten."""
-        return self.headers.get("Host", "").lower() in ([TLS] if TLS else CFG["hosts"])
+        return self.headers.get("Host", "").lower() in ([CFG["tls"]["host"]] if self.secure else CFG["hosts"])
 
     def session(self):
         try:
-            token = SimpleCookie(self.headers.get("Cookie", ""))[cookie_name()].value
+            token = SimpleCookie(self.headers.get("Cookie", ""))[self.cookie_name].value
         except (KeyError, CookieError):
             return None
         now = time.time()
@@ -123,7 +125,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         origin = self.headers.get("Origin", "")
         # Eigener Header und JSON: Fremde Seiten können das ohne CORS-Freigabe nicht senden
-        if not self.host_ok() or origin != ("https://" if TLS else "http://") + self.headers["Host"].lower() \
+        if not self.host_ok() or origin != ("https://" if self.secure else "http://") + self.headers["Host"].lower() \
                 or self.headers.get("X-Dn42-Admin") != "1" \
                 or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
             self.close_connection = True
@@ -146,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/logout":
             with lock:
                 sessions.pop(token, None)
-            return self.send(200, {"ok": True}, cookie=make_cookie("", 0))
+            return self.send(200, {"ok": True}, cookie=self.make_cookie("", 0))
         if self.path == "/api/routers":
             return self.send(200, {"ok": True, "routers": [r["name"] for r in CFG["routers"]]})
         if self.path != "/api/agent":
@@ -186,46 +188,47 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             sessions[token] = {"start": now, "seen": now}
         print(f"{self.client_address[0]}: angemeldet", file=sys.stderr, flush=True)
-        self.send(200, {"ok": True}, cookie=make_cookie(token, LIFETIME))
+        self.send(200, {"ok": True}, cookie=self.make_cookie(token, LIFETIME))
 
     def log_message(self, *args):
         pass
 
 
-class Redirect(BaseHTTPRequestHandler):
-    """Port 80, sobald es HTTPS gibt."""
-    timeout = 15
-    server_version, sys_version = "dn42-admin", ""
+class Redirect(Handler):
+    """Port 80, sobald "redirect" eingeschaltet ist. Das Root-Zertifikat gibt es weiter per HTTP."""
 
     def do_GET(self):
-        self.send_response(308)
-        self.send_header("Location", f"https://{TLS}/")
+        if self.path == "/dn42-root-ca.crt":
+            return super().do_GET()
+        self.send_response(307)
+        self.send_header("Location", f"https://{CFG['tls']['host']}/")
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def log_message(self, *args):
-        pass
+    def do_POST(self):
+        self.close_connection = True
+        self.send(403, {"error": "Nur noch über HTTPS"})
 
 
 class TLSServer(ThreadingHTTPServer):
     """Liest ein erneuertes Zertifikat bei der nächsten Verbindung, Anmeldungen bleiben bestehen."""
 
-    def __init__(self, address, handler, pem):
+    def __init__(self, address, handler, cert, key):
         super().__init__(address, handler)
-        self.pem, self.stamp = pem, os.stat(pem).st_mtime_ns
-        self.context = self.load()
+        self.cert, self.key, self.stamp = cert, key, None
+        self.load()
 
     def load(self):
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.load_cert_chain(self.pem)
-        return context
+        stamp = os.stat(self.cert).st_mtime_ns, os.stat(self.key).st_mtime_ns
+        if stamp != self.stamp:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(self.cert, self.key)
+            self.context, self.stamp = context, stamp
 
     def get_request(self):
         sock, address = super().get_request()
         try:
-            stamp = os.stat(self.pem).st_mtime_ns
-            if stamp != self.stamp:
-                self.stamp, self.context = stamp, self.load()
+            self.load()
         except (OSError, ssl.SSLError) as e:
             print(f"Zertifikat nicht lesbar: {type(e).__name__}", file=sys.stderr, flush=True)
         # Handshake erst im Thread der Verbindung, sonst hält eine langsame alle anderen auf
@@ -236,22 +239,55 @@ class TLSServer(ThreadingHTTPServer):
             super().handle_error(request, address)
 
 
+def wait_for_cert(tls):
+    """Ohne Zertifikat läuft nur HTTP. Sobald es da ist, startet systemd den Dienst neu."""
+    while not os.path.exists(tls["cert"]):
+        time.sleep(10)
+    time.sleep(2)
+    os._exit(0)
+
+
+def acme(mode, fqdn, value):
+    """TXT-Eintrag für die Prüfung der CA setzen oder entfernen, auf beiden Nameservern."""
+    zone = CFG["acme_zone"]
+    name = fqdn.rstrip(".").removesuffix("." + zone)
+    if not name.startswith("_acme-challenge.") or mode not in ("present", "cleanup"):
+        sys.exit("Unerwarteter Aufruf")
+    change = {"action": "dns-change", "zone": zone}
+    if mode == "present":
+        change["new"] = {"name": name, "type": "TXT", "value": value, "ttl": 60}
+    else:
+        change["old"] = {"name": name, "type": "TXT", "value": f'"{value}"'}
+    local = next(r for r in CFG["routers"] if "socket" in r)
+    plan = ask_agent(local, change)
+    done = plan if not plan["ok"] else ask_agent(local, {**change, "apply": True, "base": plan["base"]})
+    if not done["ok"]:
+        sys.exit(done["error"])
+    for r in CFG["routers"]:
+        if r.get("secondary_dns") and not ask_agent(r, {"action": "dns-refresh"})["ok"]:
+            print(f"{r['name']}: Zonen nicht abgeholt, die Prüfung kann scheitern", file=sys.stderr)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--hash"]:
         first = getpass.getpass("Neues Passwort (mindestens 12 Zeichen): ")
         if len(first) < 12 or first != getpass.getpass("Wiederholen: "):
             sys.exit("Zu kurz oder nicht gleich")
         print(make_hash(first))
+    elif sys.argv[1:2] == ["--acme"]:
+        with open(CONFIG, encoding="utf-8") as f:
+            CFG = json.load(f)
+        acme(*sys.argv[2:5])
     else:
         with open(sys.argv[1] if len(sys.argv) > 1 else CONFIG, encoding="utf-8") as f:
             CFG = json.load(f)
         host, port = CFG["listen"]
         # Die Adresse auf dn42svc kann beim Booten noch fehlen, systemd versucht es dann erneut
-        tls = CFG.get("tls")
-        if tls and os.path.exists(tls["pem"]):
-            TLS = tls["host"]
-            secure = TLSServer((host, tls["port"]), Handler, tls["pem"])
-            threading.Thread(target=ThreadingHTTPServer((host, port), Redirect).serve_forever, daemon=True).start()
-            secure.serve_forever()
-        else:
-            ThreadingHTTPServer((host, port), Handler).serve_forever()
+        tls, plain = CFG.get("tls"), Handler
+        if tls and os.path.exists(tls["cert"]):
+            secure = TLSServer((host, tls["port"]), Handler, tls["cert"], tls["key"])
+            threading.Thread(target=secure.serve_forever, daemon=True).start()
+            plain = Redirect if tls.get("redirect") else Handler
+        elif tls:
+            threading.Thread(target=wait_for_cert, args=(tls,), daemon=True).start()
+        ThreadingHTTPServer((host, port), plain).serve_forever()

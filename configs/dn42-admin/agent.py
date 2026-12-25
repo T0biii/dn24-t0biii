@@ -874,7 +874,7 @@ def zone_remove(text, r):
         nxt = recs[i + 1]["start"]
         lines[nxt] = r["name"] + lines[nxt]  # sonst gehörte die nächste Zeile zum Namen davor
     del lines[r["start"]:r["end"]]
-    return "\n".join(lines)
+    return "\n".join(lines).rstrip("\n") + "\n"
 
 
 def zone_add(text, name, rtype, ttl, value):

@@ -9,6 +9,4 @@ wg*.conf
 /configs/wireguard/*.conf
 tunnel-token
 acme/
-cloudflare-token
-tls.pem
 __pycache__/

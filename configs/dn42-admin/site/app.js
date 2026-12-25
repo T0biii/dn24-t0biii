@@ -307,4 +307,5 @@ function login() {
 }
 
 async function start() { routers = (await api("routers")).routers; await show(); }
+$("plain").hidden = location.protocol === "https:";
 start().catch(() => {});

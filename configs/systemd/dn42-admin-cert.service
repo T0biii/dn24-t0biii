@@ -1,18 +1,24 @@
 [Unit]
-Description=Get or renew the certificate of the dn42 admin web interface
-After=docker.service network-online.target
-Requires=docker.service
-# Ohne Token gibt es nichts zu tun, die Seite läuft dann nur mit HTTP
-ConditionPathExists=/etc/dn42-admin/cloudflare-token
+Description=Get or renew the dn42 certificate of the admin web interface
+Wants=dn42-admin-agent.socket
+After=network-online.target bird.service docker.service dn42-admin-agent.socket
 
 [Service]
 Type=oneshot
-# Eigener Benutzer: Die Weboberfläche kommt weder an das Token noch an das ACME-Konto
-ExecStart=/usr/bin/docker run --rm --name dn42admin-cert --user 10104:10104 --read-only \
-    --cap-drop ALL --security-opt no-new-privileges:true --memory 128m \
-    -e CLOUDFLARE_DNS_API_TOKEN_FILE=/token \
-    -v /etc/dn42-admin/cloudflare-token:/token:ro -v /var/lib/dn42-admin-cert:/data \
-    goacme/lego:v5 run --accept-tos --path /data --domains dn42-admin.t0biii.dev \
-    --key-type EC256 --dns cloudflare --dns.resolvers 1.1.1.1:53 --no-random-sleep
-ExecStart=/bin/sh /opt/dn42-admin/cert-deploy.sh
-TimeoutStartSec=5min
+ExecStart=/bin/sh /opt/dn42-admin/cert.sh
+User=dn42admin
+StateDirectory=dn42-admin-tls
+StateDirectoryMode=0700
+# Der Router selbst fragt keinen Resolver, der .dn42 kennt
+BindReadOnlyPaths=/opt/dn42-admin/resolv.conf:/etc/resolv.conf
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost 172.20.0.0/14 fd00::/8
+MemoryMax=192M
+TimeoutStartSec=10min

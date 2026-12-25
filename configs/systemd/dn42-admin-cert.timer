@@ -1,10 +1,11 @@
 [Unit]
-Description=Check the certificate of the dn42 admin web interface daily
+Description=Check the certificate of the admin web interface
 
 [Timer]
-OnCalendar=daily
-RandomizedDelaySec=6h
-Persistent=true
+# Oft, damit es nach einem Ausfall der CA bald klappt. Ist das Zertifikat noch gut, fragt cert.sh sie nicht.
+OnBootSec=3min
+OnUnitInactiveSec=15min
+RandomizedDelaySec=1min
 
 [Install]
 WantedBy=timers.target

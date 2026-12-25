@@ -34,12 +34,14 @@ muc)
   # Firewall zuerst, damit die neue Adresse nie offen ist
   ! extend configs/nftables/dn42.nft /etc/nftables-dn42.nft 'tcp dport { 80, 443 }' || nft -f /etc/nftables-dn42.nft
   ! extend configs/systemd-network/dn42svc.network /etc/systemd/network/dn42svc.network '172.22.124.25/32' || networkctl reload
-  ! extend configs/docker-resolver/unbound.conf /opt/docker-resolver/unbound.conf 'dn42-admin.t0biii.dev' || docker restart dn42resolver
+  ! extend configs/docker-resolver/unbound.conf /opt/docker-resolver/unbound.conf 'admin.t0biii.dn42' || docker restart dn42resolver
   install -m 755 configs/dn42-admin/web.py /opt/dn42-admin/
   install -d /opt/dn42-admin/site && install -m 644 configs/dn42-admin/site/* /opt/dn42-admin/site/
+  install -m 644 configs/docker-status/dn42-root-ca.crt /opt/dn42-admin/site/
   install -m 644 configs/dn42-admin/web.json /etc/dn42-admin/
-  install -m 755 configs/dn42-admin/cert-deploy.sh /opt/dn42-admin/
-  install -d -m 700 -o 10104 -g 10104 /var/lib/dn42-admin-cert
+  install -m 755 configs/dn42-admin/*.sh /opt/dn42-admin/
+  install -m 644 configs/dn42-admin/resolv.conf /opt/dn42-admin/
+  command -v lego >/dev/null || apt-get install -y --no-install-recommends lego
   if [ ! -e /etc/dn42-admin/password ]; then
     (umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=' > /root/dn42-admin-password)
     python3 -I -c 'import importlib.util as u, sys
@@ -81,6 +83,9 @@ link)
   echo '{"action": "status"}' | runuser -u dn42admin -- ssh -T -F /dev/null -i /etc/dn42-admin/id_ed25519 \
     -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/dn42-admin/known_hosts \
     dn42admin@172.22.124.30 | grep -q '"ok": true' && echo "Verbindung nach Wien steht."
+  # Braucht beide Nameserver, deshalb erst hier
+  systemctl start dn42-admin-cert.service && echo "Zertifikat ist da." \
+    || echo "Noch kein Zertifikat, dn42-admin-cert.timer versucht es alle 15 Minuten weiter."
   ;;
 *) sed -n '2,6s/^# \?//p' "$0"; exit 1 ;;
 esac

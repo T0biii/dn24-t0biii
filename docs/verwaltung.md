@@ -1,6 +1,6 @@
 # Verwaltungsoberfläche
 
-<https://dn42-admin.t0biii.dev> (ohne Zertifikat noch <http://admin.t0biii.dn42>), nur von [eigenen Geräten](geraete.md) mit eingeschaltetem Tunnel und mit
+<https://admin.t0biii.dn42>, nur von [eigenen Geräten](geraete.md) mit eingeschaltetem Tunnel und mit
 Passwort. Sie läuft auf Router 1 und verwaltet von dort auch [Wien](router-wien.md).
 
 | Bereich | Was geht |
@@ -47,7 +47,7 @@ Browser ─ web.py (dn42admin) ─ Unix-Socket ─ agent.py (root, Router 1)
 | Server | Repo |
 |---|---|
 | `/opt/dn42-admin` | [configs/dn42-admin](../configs/dn42-admin) |
-| `/etc/dn42-admin` | `agent.json`, `web.json`, `tls.pem`, `cloudflare-token` (die letzten beiden nur auf dem Server); für Wien [configs/t0biii-dn42-02/dn42-admin](../configs/t0biii-dn42-02/dn42-admin) |
+| `/etc/dn42-admin` | `agent.json`, `web.json`; Zertifikat und Schlüssel nur auf dem Server in `/var/lib/dn42-admin-tls`; für Wien [configs/t0biii-dn42-02/dn42-admin](../configs/t0biii-dn42-02/dn42-admin) |
 | `/etc/systemd/system/dn42-admin*` | [configs/systemd](../configs/systemd) |
 
 ## Installieren und aktualisieren
@@ -80,8 +80,8 @@ tests/dn42-admin/run.sh               # Test ohne root in einem eigenen Netz-Nam
 Router 1:
 
 ```sh
-systemctl disable --now dn42-admin.service dn42-admin-agent.socket
-rm -r /opt/dn42-admin /etc/dn42-admin /etc/systemd/system/dn42-admin*
+systemctl disable --now dn42-admin.service dn42-admin-agent.socket dn42-admin-cert.timer
+rm -r /opt/dn42-admin /etc/dn42-admin /var/lib/dn42-admin-tls /etc/systemd/system/dn42-admin*
 ```
 
 Wien: `rm -r /opt/dn42-admin /etc/dn42-admin /etc/sudoers.d/dn42-admin && userdel -r dn42admin`.
@@ -89,26 +89,38 @@ Peers und DNS laufen weiter.
 
 ## HTTPS
 
-Das Zertifikat kommt von Let's Encrypt, damit kein Browser ein eigenes Root-Zertifikat braucht.
-Let's Encrypt prüft dafür einen TXT-Eintrag, den `lego` bei Cloudflare anlegt und wieder löscht.
-Die Seite selbst bleibt nur über die Tunnel erreichbar: Die Adresse `172.22.124.25` zu
-`dn42-admin.t0biii.dev` kennt nur der eigene [Resolver](geraete.md#resolver). Der Name steht aber in den öffentlichen
-Zertifikatslisten.
+Das Zertifikat kommt vom [ACME-Dienst von burble](https://dn42.burble.com/services/acme/) und gilt 30 Tage.
+`dn42-admin-cert.timer` erneuert es 14 Tage vor Ablauf. Die CA prüft einen TXT-Eintrag
+(`_acme-challenge.admin`), den `web.py` dafür kurz in die eigene Zone schreibt. Im Verlauf erscheint
+das als zwei DNS-Änderungen. Die Seite selbst und ihre Adresse bleiben im dn42 unsichtbar.
 
-1. In Cloudflare unter *My Profile > API Tokens* ein Token mit der Vorlage *Edit zone DNS* anlegen.
-   Dazu das Recht *Zone / Zone / Read*, bei *Zone Resources* nur `t0biii.dev`.
-2. Auf Router 1 als root, das Token wird verdeckt abgefragt:
+Ist burble nicht erreichbar, versucht es der Timer alle 15 Minuten weiter:
+`journalctl -u dn42-admin-cert -n 20`.
 
-   ```sh
-   read -rsp 'Token: ' T && printf %s "$T" | install -m 400 -o 10104 -g 10104 /dev/stdin /etc/dn42-admin/cloudflare-token; unset T
-   systemctl start dn42-admin-cert && systemctl status dn42-admin --no-pager
-   ```
+HTTP bleibt daneben nutzbar, bis HTTPS auf allen Geräten klappt. Danach in
+`/etc/dn42-admin/web.json` `"redirect": true` setzen und `systemctl restart dn42-admin`.
 
-`dn42-admin-cert.timer` prüft täglich und erneuert rechtzeitig. Mit Zertifikat leitet HTTP auf HTTPS um
-und das Anmelde-Cookie geht nur noch verschlüsselt. Das Token kann die ganze Zone ändern, deshalb
-liest es nur der Container von `lego`, nicht die Weboberfläche. Fehler zeigt `journalctl -u dn42-admin-cert`.
+### Root-Zertifikat auf den Geräten
 
-Findet der Browser den Namen nicht, nutzt er eigenes „Sicheres DNS“ statt des Resolvers im Tunnel.
+Browser kennen die dn42-CA nicht und warnen ohne ihr Root-Zertifikat
+(`http://admin.t0biii.dn42/dn42-root-ca.crt`, Quelle
+[dn42-Wiki](https://wiki.dn42.dev/services/ca/Certificate-Authority)). Vor dem Vertrauen vergleichen:
+
+```
+SHA-1    3784a59bf008b53b24b60b39c898634092de9ca4
+SHA-256  7c162cdab7cb97e98c60c004eb36d74e7bec0d7feb20ab59bc9e99658b62d3e7
+```
+
+- **Windows:** Datei öffnen, unter *Details* den Fingerabdruck (SHA-1) vergleichen, dann *Zertifikat
+  installieren > Aktueller Benutzer > Vertrauenswürdige Stammzertifizierungsstellen*.
+- **iPhone:** Datei in Safari laden, unter *Einstellungen > Allgemein > VPN und Geräteverwaltung* das Profil
+  installieren, dort unter *Weitere Details* vergleichen. Dann unter *Allgemein > Info >
+  Zertifikatsvertrauenseinstellungen* einschalten.
+
+Das Gerät vertraut damit den Betreibern der dn42-CA. Das Zertifikat ist auf `.dn42`-Namen und
+`172.20.0.0/14` sowie `fd42::/16` beschränkt. OpenSSL lehnt damit andere Namen ab (mit einem Nachbau
+geprüft). Die Beschränkung ist aber nicht als „critical“ markiert, durchsetzen muss sie also das Gerät. Für iPhone und
+Windows ist das hier nicht geprüft.
 
 ## Warum etwas Eigenes
 
