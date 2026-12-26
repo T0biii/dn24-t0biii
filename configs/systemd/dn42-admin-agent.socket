@@ -1,0 +1,14 @@
+[Unit]
+Description=dn42 admin agent socket
+
+[Socket]
+ListenStream=/run/dn42-admin/agent.sock
+# Nur die Weboberfläche (Gruppe dn42admin) und root
+SocketGroup=dn42admin
+SocketMode=0660
+DirectoryMode=0755
+Accept=yes
+MaxConnections=8
+
+[Install]
+WantedBy=sockets.target

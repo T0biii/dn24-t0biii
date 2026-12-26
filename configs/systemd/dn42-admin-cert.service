@@ -1,0 +1,24 @@
+[Unit]
+Description=Get or renew the dn42 certificate of the admin web interface
+Wants=dn42-admin-agent.socket
+After=network-online.target bird.service docker.service dn42-admin-agent.socket
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/dn42-admin/cert.sh
+User=dn42admin
+StateDirectory=dn42-admin-tls
+StateDirectoryMode=0700
+# Der Router selbst fragt keinen Resolver, der .dn42 kennt
+BindReadOnlyPaths=/opt/dn42-admin/resolv.conf:/etc/resolv.conf
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost 172.20.0.0/14 fd00::/8
+MemoryMax=192M
+TimeoutStartSec=10min

@@ -9,3 +9,4 @@ wg*.conf
 /configs/wireguard/*.conf
 tunnel-token
 acme/
+__pycache__/

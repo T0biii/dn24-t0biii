@@ -1,0 +1,24 @@
+{
+  "router": "router-vie-1",
+  "location": "Wien",
+  "asn": 4242422449,
+  "endpoint_host": "<SERVER>",
+  "linklocal": "fe80::e0ef:e7e3",
+  "port_range": [42205, 42299],
+  "reserved_ports": [42205],
+  "protected": ["dn42-01"],
+  "wg_dir": "/etc/wireguard",
+  "bird_dir": "/etc/bird",
+  "nft_file": "/etc/nftables-dn42.nft",
+  "nft_lists": [
+    "set peers \\{[^}]*?elements = \\{(?P<items>[^}]*)\\}",
+    "set tunnels \\{[^}]*?elements = \\{(?P<items>[^}]*)\\}"
+  ],
+  "status_file": "/opt/dn42-metrics/peers.json",
+  "state_dir": "/var/lib/dn42-admin",
+  "backup_dir": "/var/backups/dn42-admin",
+  "dns": {
+    "transfer": ["nsd-control", "force_transfer"],
+    "zonestatus": ["nsd-control", "zonestatus"]
+  }
+}
