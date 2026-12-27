@@ -48,6 +48,21 @@ Am einfachsten über die [Verwaltungsoberfläche](verwaltung.md). Von Hand:
 6. Peer in `/opt/docker-status/peers.json` ergänzen ([Statusseite](statusseite.md)).
 7. Dateien ohne Schlüssel ins Repo übernehmen.
 
+## Ports aus dem Internet
+
+Offen sind ICMP, UDP ab 1024 (WireGuard) und die TCP-Ports aus `/etc/nftables-dn42.d/wan.nft`:
+
+```
+redefine WAN_TCP = { <SSH-Port>, 9000 }
+```
+
+Der SSH-Port muss darin stehen. Nach einer Änderung `nft -c -f /etc/nftables-dn42.nft`, dann
+`nft -f /etc/nftables-dn42.nft` und den Zugang in einem zweiten Fenster testen. Ohne die Datei sind
+alle TCP-Ports offen. Neue Tunnel brauchen hier nichts.
+
+Docker-Container sind aus dem Internet nicht erreichbar, auch nicht mit `ports:`. Dafür braucht es
+eine eigene Regel in der Kette `forward`.
+
 ## ROA-Daten
 
 ```sh

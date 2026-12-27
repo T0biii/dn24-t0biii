@@ -14,7 +14,7 @@ Stand: 23.12.2026.
 | Netzwerk | systemd-networkd, Uplink `enp5s0` per DHCP und Router Advertisement |
 | Zeit | chrony |
 | Updates | unattended-upgrades |
-| Firewall | nftables-Tabelle `inet dn42`, Dienst `dn42-firewall` |
+| Firewall | nftables-Tabelle `inet dn42`, Dienst `dn42-firewall`, siehe [betrieb.md](betrieb.md#ports-aus-dem-internet) |
 | Eigene Zonen | NSD als Docker-Container, siehe [dns.md](dns.md) |
 | Resolver für eigene Geräte | Unbound als Docker-Container, siehe [geraete.md](geraete.md#resolver) |
 | DNS | systemd-resolved mit den Resolvern aus DHCP, keine `.dn42`-Auflösung |
