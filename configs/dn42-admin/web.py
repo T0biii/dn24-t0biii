@@ -169,9 +169,10 @@ def check_owner(info):
     if asn != str(CFG["oauth"]["asn"]):
         raise Refused("konto", f"AS {asn[:20]!r} ist nicht zugelassen, Felder: {sorted(info)}"[:300])
     mnt = info.get("active_mnt") or info.get("mnt")
-    if mnt is not None and mnt not in CFG["oauth"]["maintainers"]:
-        raise Refused("konto", f"Maintainer {str(mnt)[:50]!r} ist nicht zugelassen")
-    return f"AS{asn}" + (f", {mnt}" if mnt else "")
+    known = [str(x) for x in (mnt if isinstance(mnt, list) else [mnt] if mnt else [])]  # Kioubit schickt eine Liste
+    if known and not set(known) & set(CFG["oauth"]["maintainers"]):
+        raise Refused("konto", f"Maintainer {', '.join(known)[:80]!r} ist nicht zugelassen")
+    return ", ".join([f"AS{asn}", *known])
 
 
 class Handler(BaseHTTPRequestHandler):

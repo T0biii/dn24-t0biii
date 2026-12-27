@@ -119,13 +119,16 @@ try:
     print("ok: angemeldet, state gilt nur einmal")
     assert finish(*begin("drei"), "drei")[0] == "/" and used == ["basic", "post"]
     print("ok: Secret im Header und im Body")
-    for claims, info in (({"dn42": {"asn": "AS4242422449"}}, None), ({"dn42": None}, {"asn": "4242422449", "mnt": "T0BIII-MNT"})):
+    for claims, info in (({"dn42": {"asn": "AS4242422449"}}, None), ({"dn42": None}, {"asn": "4242422449", "mnt": "T0BIII-MNT"}),
+                         ({"dn42": {"asn": "4242422449", "mnt": ["T0BIII-MNT"]}}, None)):
         tweak.clear(); tweak.update(claims=claims, info=info)
         assert finish(*begin())[0] == "/"
     print("ok: AS als Text und aus UserInfo")
 
     refused("konto", "fremdes AS", claims={"dn42": {"asn": 4242420000, "active_mnt": "T0BIII-MNT"}})
     refused("konto", "fremder Maintainer", claims={"dn42": {"asn": 4242422449, "active_mnt": "X-MNT"}})
+    refused("konto", "Liste ohne unseren Maintainer", claims={"dn42": {"asn": 4242422449, "mnt": ["X-MNT"]}})
+    refused("konto", "fremdes AS mit Liste", claims={"dn42": {"asn": 4242420000, "mnt": ["T0BIII-MNT"]}})
     refused("konto", "kein AS", claims={"dn42": None}, info=None)
     refused("anbieter", "falsche nonce", claims={"nonce": "x"})
     refused("anbieter", "keine nonce", claims={"nonce": None})
