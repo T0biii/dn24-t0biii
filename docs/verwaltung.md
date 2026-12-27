@@ -96,7 +96,7 @@ Zugelassen ist nur AS4242422449, und falls der Anbieter den Maintainer nennt, nu
 | Name | Anwendung anlegen |
 |---|---|
 | `iedon` | <https://oauth.dn42>, nicht `auth.iedon.net`, das führt eine eigene Liste |
-| `kioubit` | [OAuth Control Panel](https://dn42.g-load.eu/auth/oauth/) |
+| `kioubit` | [OAuth Control Panel](https://dn42.g-load.eu/auth/oauth/), Typ „Confidential (client_secret_post)“ |
 | `hexpnet` | <https://auth.hexp.dn42/auth.html>, „Manage your clients“ |
 
 1. Beim Anbieter eine Webanwendung mit Secret und PKCE anlegen, Umleitungs-URI

@@ -11,7 +11,7 @@ subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_para
                 "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,DNS:admin.test",
                 "-keyout", W + "/key", "-out", W + "/crt"], check=True, capture_output=True)
 b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-codes, tweak = {}, {}
+codes, tweak, used = {}, {}, []
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -28,7 +28,13 @@ class Provider(BaseHTTPRequestHandler):
 
     def do_POST(self):
         form = {k: v[0] for k, v in parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode()).items()}
-        user = [unquote(x) for x in base64.b64decode(self.headers["Authorization"].split()[1]).decode().split(":")]
+        if "client_secret" in form:
+            assert "Authorization" not in self.headers
+            user, how = [form["client_id"], form["client_secret"]], "post"
+        else:
+            user = [unquote(x) for x in base64.b64decode(self.headers["Authorization"].split()[1]).decode().split(":")]
+            how = "basic"
+        used.append(how)
         login = codes.pop(form["code"], None)
         if user != ["client1", SECRET] or not login or form["redirect_uri"] != login["redirect_uri"] \
                 or b64(hashlib.sha256(form["code_verifier"].encode()).digest()) != login["code_challenge"]:
@@ -50,7 +56,9 @@ free = lambda: (lambda s: (s.bind(("127.0.0.1", 0)), s.getsockname()[1], s.close
 HTTP, HTTPS = free(), free()
 os.mkdir(W + "/oauth")
 json.dump({"client_id": "client1", "client_secret": SECRET}, open(W + "/oauth/eins.json", "w"))
-providers = {n: {"label": n, "url": URL, "issuer": URL, "ca": W + "/crt"} for n in ("eins", "zwei")}
+providers = {n: {"label": n, "url": URL, "issuer": URL, "ca": W + "/crt"} for n in ("eins", "zwei", "drei")}
+providers["drei"]["secret_in_body"] = True
+json.dump({"client_id": "client1", "client_secret": SECRET}, open(W + "/oauth/drei.json", "w"))
 json.dump({"listen": ["127.0.0.1", HTTP], "hosts": [HOST], "routers": [{"name": "r", "socket": "/x"}], "password_file": "/x",
            "tls": {"host": HOST, "port": HTTPS, "cert": W + "/crt", "key": W + "/key"},
            "oauth": {"asn": 4242422449, "maintainers": ["T0BIII-MNT"], "dir": W + "/oauth", "providers": providers}}, open(W + "/web.json", "w"))
@@ -97,10 +105,10 @@ try:
         try: call("GET", "/"); break
         except OSError: time.sleep(.1)
     r, raw = call("POST", "/api/providers", body="{}")
-    assert [p["id"] for p in json.loads(raw)["providers"]] == ["eins"]
+    assert [p["id"] for p in json.loads(raw)["providers"]] == ["eins", "drei"]
     assert json.loads(call("POST", "/api/providers", body="{}", tls=False)[1])["providers"] == []
     assert call("GET", "/auth/login/eins", tls=False)[0].status == 404
-    assert call("GET", "/auth/login/drei")[0].status == 404 and call("GET", "/auth/login/zwei")[0].getheader("Location") == "/#anbieter"
+    assert call("GET", "/auth/login/vier")[0].status == 404 and call("GET", "/auth/login/zwei")[0].getheader("Location") == "/#anbieter"
     print("ok: nur eingerichtete Anbieter, nur über HTTPS")
 
     q, cookie = begin()
@@ -109,6 +117,8 @@ try:
     assert call("POST", "/api/routers", session.split(";")[0], "{}")[0].status == 200
     assert finish(q, cookie) == ("/#abgelaufen", None)
     print("ok: angemeldet, state gilt nur einmal")
+    assert finish(*begin("drei"), "drei")[0] == "/" and used == ["basic", "post"]
+    print("ok: Secret im Header und im Body")
     for claims, info in (({"dn42": {"asn": "AS4242422449"}}, None), ({"dn42": None}, {"asn": "4242422449", "mnt": "T0BIII-MNT"})):
         tweak.clear(); tweak.update(claims=claims, info=info)
         assert finish(*begin())[0] == "/"

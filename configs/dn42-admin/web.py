@@ -133,10 +133,13 @@ def text(data, key):
 
 def identity(provider, client, meta, code, login):
     """Tauscht den Code ein und liefert die dn42-Angaben zum angemeldeten Konto."""
-    basic = base64.b64encode(":".join(quote(x, safe="") for x in client).encode()).decode()
-    answer = fetch(provider, text(meta, "token_endpoint"), {
-        "grant_type": "authorization_code", "code": code, "redirect_uri": login["redirect_uri"],
-        "code_verifier": login["verifier"]}, "Basic " + basic)
+    form, basic = {"grant_type": "authorization_code", "code": code, "redirect_uri": login["redirect_uri"],
+                   "code_verifier": login["verifier"]}, None
+    if provider.get("secret_in_body"):  # client_secret_post, sonst client_secret_basic
+        form.update(client_id=client[0], client_secret=client[1])
+    else:
+        basic = "Basic " + base64.b64encode(":".join(quote(x, safe="") for x in client).encode()).decode()
+    answer = fetch(provider, text(meta, "token_endpoint"), form, basic)
     # Das Token kommt über TLS direkt vom Anbieter. Dann darf die Prüfung des Zertifikats
     # die der Signatur ersetzen (OpenID Connect Core 3.1.3.7, Punkt 6).
     try:
