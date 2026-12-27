@@ -15,7 +15,7 @@ erfasst `unattended-upgrades` auch StayRTR und NSD.
 
 Docker ist nur für den Peerfinder installiert und darf die Firewall nicht ändern:
 `/etc/docker/daemon.json` schaltet Bridge, iptables und Forwarding ab. Container laufen
-deshalb nur mit `network_mode: host`, und ihre Ports sperrt nur `/etc/nftables-dn42.nft`.
+deshalb nur mit `network_mode: host`, und ihre Ports sperren nur die Regeln unter [Absicherung](#absicherung).
 
 ## Tunnel zwischen den Routern
 
@@ -46,7 +46,7 @@ Alle unter [configs/t0biii-dn42-02](../configs/t0biii-dn42-02):
 |---|---|
 | `bird/` | `/etc/bird/`, Peers in `/etc/bird/peers/` |
 | `wireguard/` | `/etc/wireguard/`, Schlüssel daneben in `<name>.key` |
-| `nftables/dn42.nft` | `/etc/nftables-dn42.nft` |
+| `nftables/dn42.nft`, `nftables/wan.nft` | `/etc/nftables-dn42.nft`, `/etc/nftables-wan.nft` |
 | `systemd/` | `/etc/systemd/system/` |
 | `systemd-network/` | `/etc/systemd/network/` |
 | `sysctl.d/` | `/etc/sysctl.d/` |
@@ -54,7 +54,29 @@ Alle unter [configs/t0biii-dn42-02](../configs/t0biii-dn42-02):
 | `nsd/dn42.conf` | `/etc/nsd/nsd.conf.d/dn42.conf` |
 | `default/prometheus-node-exporter` | `/etc/default/prometheus-node-exporter` |
 | `metrics/peers.json`, dazu [collect.py](../configs/docker-status/collect.py) und [metrics.py](../configs/docker-grafana/metrics.py) von Router 1 | `/opt/dn42-metrics/` |
-| `ssh/00-keys-only.conf` | `/etc/ssh/sshd_config.d/` |
+| `ssh/` | `/etc/ssh/sshd_config.d/` |
+| `resolved.conf.d/` | `/etc/systemd/resolved.conf.d/` |
+
+## Absicherung
+
+| Bereich | Einstellung |
+|---|---|
+| Internet-Anschluss | `wan.nft` lässt nur SSH, Peerfinder (TCP 9000), WireGuard (UDP 42200 bis 42299), ICMP und DHCP zu |
+| dn42 | `dn42.nft`, wird auch von der [Verwaltung](verwaltung.md) geändert |
+| SSH | nur mit Schlüssel, kein X11, 30 Sekunden Zeit zum Anmelden |
+| Kernel | `95-haertung.conf`: keine ICMP Redirects, Speicheradressen verborgen. Forwarding und `rp_filter` bleiben in `90-dn42.conf` |
+| Updates | `unattended-upgrades` täglich, startet den Server nicht neu |
+
+`dn42-firewall.service` lädt beide Firewall-Dateien. Ein neuer Dienst fürs Internet braucht seinen
+Port in `/etc/nftables-wan.nft`, danach `nft -f /etc/nftables-wan.nft`. Neue Peers im
+Portbereich oben brauchen dort nichts.
+
+Prüfen:
+
+```sh
+nft list table inet wan                 # Zähler je Regel
+systemctl list-timers 'apt*'            # beide brauchen einen nächsten Termin
+```
 
 ## Peers in Wien
 

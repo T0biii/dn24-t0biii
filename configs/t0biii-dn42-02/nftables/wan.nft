@@ -1,0 +1,21 @@
+#!/usr/sbin/nft -f
+# Internet-Anschluss: nur diese Dienste sind von außen erreichbar, alles andere wird verworfen.
+# Eigene Tabelle neben /etc/nftables-dn42.nft. Beide müssen ein Paket zulassen.
+# Neuer Dienst fürs Internet: Port hier ergänzen, dann "nft -f /etc/nftables-wan.nft".
+
+table inet wan
+delete table inet wan
+
+table inet wan {
+	chain input {
+		type filter hook input priority filter + 10; policy accept;
+		iifname != "enp5s0" accept
+		meta l4proto { icmp, ipv6-icmp } accept
+		ct state established,related accept
+		udp sport 67 udp dport 68 accept comment "DHCP"
+		tcp dport 22 counter accept comment "SSH"
+		tcp dport 9000 counter accept comment "Peerfinder"
+		udp dport 42200-42299 counter accept comment "WireGuard, Bereich der Verwaltung"
+		counter drop
+	}
+}
