@@ -8,8 +8,10 @@ import base64
 import getpass
 import hashlib
 import hmac
+import http.client
 import json
 import os
+import pwd
 import secrets
 import socket
 import ssl
@@ -19,6 +21,7 @@ import threading
 import time
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 CONFIG = "/etc/dn42-admin/web.json"
 SITE = os.path.join(os.path.dirname(os.path.realpath(__file__)), "site")
@@ -33,6 +36,8 @@ HTTPS_ON = False
 sessions, lock = {}, threading.Lock()
 login_lock, blocked = threading.Lock(), {"fails": 0, "until": 0.0}
 slots = threading.BoundedSemaphore(8)
+logins = {}  # begonnene Anmeldungen über einen Anbieter, nach state
+LOGIN_TIME, MAX_LOGINS = 600, 20
 
 
 def make_hash(password):
@@ -62,6 +67,108 @@ def ask_agent(router, request):
         print(f"{router['name']}: {type(e).__name__}", file=sys.stderr, flush=True)
         return {"ok": False, "offline": True,
                 "error": f"{router['name']} antwortet nicht. Bei Änderungen vor einem neuen Versuch den Stand prüfen."}
+
+
+class Refused(Exception):
+    """Anmeldung über einen Anbieter abgelehnt: Kennung für die Seite, Grund fürs Journal."""
+
+    def __init__(self, code, reason):
+        super().__init__(reason)
+        self.code = code
+
+
+def credentials(name):
+    """Client-ID und Secret, oder None, solange der Anbieter nicht eingerichtet ist."""
+    try:
+        with open(os.path.join(CFG["oauth"]["dir"], name + ".json"), encoding="utf-8") as f:
+            data = json.load(f)
+        return data["client_id"], data["client_secret"]
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"{name}: Zugangsdaten nicht lesbar ({type(e).__name__})", file=sys.stderr, flush=True)
+        return None
+
+
+def fetch(provider, url, form=None, auth=None):
+    """HTTPS nur zum Host des Anbieters, ohne Weiterleitungen."""
+    want, got = urlsplit(provider["url"]), urlsplit(url)
+    if got.scheme != "https" or got.netloc != want.netloc:
+        raise Refused("anbieter", f"unerwartete Adresse {url[:100]!r}")
+    ca = provider.get("ca") or (os.path.join(SITE, "dn42-root-ca.crt") if got.hostname.endswith(".dn42") else None)
+    headers = {"Accept": "application/json", "User-Agent": "dn42-admin"}
+    if auth:
+        headers["Authorization"] = auth
+    if form is not None:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+    try:
+        conn = http.client.HTTPSConnection(got.hostname, got.port, timeout=10, context=ssl.create_default_context(cafile=ca))
+        try:
+            conn.request("GET" if form is None else "POST", got.path or "/", form and urlencode(form), headers)
+            answer = conn.getresponse()
+            raw = answer.read(256 * 1024)
+        finally:
+            conn.close()
+        data = json.loads(raw) if answer.status == 200 else None
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        raise Refused("anbieter", f"{got.path}: {type(e).__name__}") from None
+    if not isinstance(data, dict):
+        raise Refused("anbieter", f"{got.path}: Status {answer.status}")
+    return data
+
+
+def discover(provider):
+    meta = fetch(provider, provider["url"] + "/.well-known/openid-configuration")
+    if meta.get("issuer") != provider["issuer"]:
+        raise Refused("anbieter", "falscher issuer in der Konfiguration")
+    return meta
+
+
+def text(data, key):
+    value = data.get(key)
+    if not isinstance(value, str) or not value:
+        raise Refused("anbieter", f"{key} fehlt in der Antwort")
+    return value
+
+
+def identity(provider, client, meta, code, login):
+    """Tauscht den Code ein und liefert die dn42-Angaben zum angemeldeten Konto."""
+    basic = base64.b64encode(":".join(quote(x, safe="") for x in client).encode()).decode()
+    answer = fetch(provider, text(meta, "token_endpoint"), {
+        "grant_type": "authorization_code", "code": code, "redirect_uri": login["redirect_uri"],
+        "code_verifier": login["verifier"]}, "Basic " + basic)
+    # Das Token kommt über TLS direkt vom Anbieter. Dann darf die Prüfung des Zertifikats
+    # die der Signatur ersetzen (OpenID Connect Core 3.1.3.7, Punkt 6).
+    try:
+        part = text(answer, "id_token").split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+        aud = claims["aud"] if isinstance(claims["aud"], list) else [claims["aud"]]
+        valid = claims["iss"] == provider["issuer"] and aud == [client[0]] \
+            and claims.get("azp", client[0]) == client[0] and claims["exp"] > time.time() - 60 \
+            and hmac.compare_digest(claims["nonce"].encode(), login["nonce"].encode())
+        sub = claims["sub"]
+    except (IndexError, KeyError, ValueError, TypeError, AttributeError):
+        valid = False
+    if not valid:
+        raise Refused("anbieter", "ID-Token ungültig")
+    info = claims.get("dn42")
+    if not isinstance(info, dict) or "asn" not in info:
+        user = fetch(provider, text(meta, "userinfo_endpoint"), auth="Bearer " + text(answer, "access_token"))
+        if user.get("sub") != sub:
+            raise Refused("anbieter", "UserInfo gehört zu einem anderen Konto")
+        info = user.get("dn42")
+    return info if isinstance(info, dict) else {}
+
+
+def check_owner(info):
+    """Nur das eigene AS. Nennt der Anbieter den Maintainer, muss auch der stimmen."""
+    asn = str(info.get("asn", "")).upper().removeprefix("AS")
+    if asn != str(CFG["oauth"]["asn"]):
+        raise Refused("konto", f"AS {asn[:20]!r} ist nicht zugelassen, Felder: {sorted(info)}"[:300])
+    mnt = info.get("active_mnt") or info.get("mnt")
+    if mnt is not None and mnt not in CFG["oauth"]["maintainers"]:
+        raise Refused("konto", f"Maintainer {str(mnt)[:50]!r} ist nicht zugelassen")
+    return f"AS{asn}" + (f", {mnt}" if mnt else "")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -114,9 +221,82 @@ class Handler(BaseHTTPRequestHandler):
                 return token
         return None
 
+    def new_session(self, how):
+        token, now = secrets.token_urlsafe(32), time.time()
+        with lock:
+            sessions[token] = {"start": now, "seen": now}
+        print(f"{self.client_address[0]}: angemeldet ({how})", file=sys.stderr, flush=True)
+        return self.make_cookie(token, LIFETIME)
+
+    def go(self, location, *cookies):
+        self.send_response(303)
+        self.send_header("Location", location)
+        for c in cookies:
+            self.send_header("Set-Cookie", c)
+        for name, value in (("Cache-Control", "no-store"), ("Referrer-Policy", "no-referrer"), ("Content-Length", "0")):
+            self.send_header(name, value)
+        self.end_headers()
+
+    def provider_login(self, step, name, query):
+        """Anmeldung über einen Anbieter: Code-Flow mit PKCE, state und nonce, an diesen Browser gebunden."""
+        # Lax, weil der Browser von der fremden Seite zurückkommt. Die Sitzung selbst bleibt Strict.
+        flow = lambda value, age: f"__Host-dn42login={value}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax; Secure"
+        provider = CFG["oauth"]["providers"][name]
+        if not slots.acquire(blocking=False):
+            return self.go("/#anbieter")
+        try:
+            client = credentials(name)
+            if not client:
+                raise Refused("anbieter", "nicht eingerichtet")
+            if step == "login":
+                where = text(discover(provider), "authorization_endpoint")
+                if not where.startswith("https://"):
+                    raise Refused("anbieter", "Anmeldeseite ohne HTTPS")
+                state, binding, login = secrets.token_urlsafe(32), secrets.token_urlsafe(32), {
+                    "provider": name, "nonce": secrets.token_urlsafe(32), "verifier": secrets.token_urlsafe(48),
+                    "redirect_uri": f"https://{CFG['tls']['host']}/auth/callback/{name}", "until": time.time() + LOGIN_TIME}
+                login["binding"] = binding
+                with lock:
+                    for old in [s for s, v in logins.items() if v["until"] < time.time()]:
+                        del logins[old]
+                    while len(logins) >= MAX_LOGINS:
+                        del logins[next(iter(logins))]
+                    logins[state] = login
+                challenge = base64.urlsafe_b64encode(hashlib.sha256(login["verifier"].encode()).digest()).rstrip(b"=")
+                return self.go(where + ("&" if "?" in where else "?") + urlencode({
+                    "response_type": "code", "client_id": client[0], "redirect_uri": login["redirect_uri"],
+                    "scope": "openid dn42", "state": state, "nonce": login["nonce"],
+                    "code_challenge": challenge.decode(), "code_challenge_method": "S256"}), flow(binding, LOGIN_TIME))
+            args = {k: v[0] for k, v in parse_qs(query, max_num_fields=20).items()}
+            with lock:
+                login = logins.pop(args.get("state"), None)  # gilt nur einmal
+            try:
+                binding = SimpleCookie(self.headers.get("Cookie", ""))["__Host-dn42login"].value
+            except (KeyError, CookieError):
+                binding = ""
+            if not login or login["provider"] != name or login["until"] < time.time() \
+                    or not hmac.compare_digest(login["binding"].encode(), binding.encode()):
+                raise Refused("abgelaufen", "state unbekannt oder abgelaufen")
+            if args.get("iss", provider["issuer"]) != provider["issuer"]:
+                raise Refused("anbieter", "Antwort von einem anderen issuer")
+            if "code" not in args:
+                raise Refused("abbruch", f"Anbieter meldet {args.get('error', '')[:50]!r}")
+            who = check_owner(identity(provider, client, discover(provider), args["code"], login))
+            return self.go("/", flow("", 0), self.new_session(f"{name}, {who}"))
+        except (Refused, ValueError) as e:
+            print(f"{self.client_address[0]}: Anmeldung über {name} fehlgeschlagen: {e}", file=sys.stderr, flush=True)
+            return self.go("/#" + getattr(e, "code", "anbieter"), flow("", 0))
+        finally:
+            slots.release()
+
     def do_GET(self):
         if not self.host_ok():
             return self.send(421, {"error": "Unbekannter Name"})
+        path, _, query = self.path.partition("?")
+        parts = path.split("/")
+        if self.secure and len(parts) == 4 and parts[1] == "auth" and parts[2] in ("login", "callback") \
+                and parts[3] in CFG.get("oauth", {}).get("providers", {}):
+            return self.provider_login(parts[2], parts[3], query)
         if self.path not in FILES:
             return self.send(404, {"error": "Nicht gefunden"})
         name, ctype = FILES[self.path]
@@ -146,6 +326,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(400, {"error": "Ungültige Anfrage"})
         if self.path == "/api/login":
             return self.login(body)
+        if self.path == "/api/providers":
+            known = CFG["oauth"]["providers"] if self.secure and "oauth" in CFG else {}
+            return self.send(200, {"ok": True, "providers": [
+                {"id": n, "label": p["label"]} for n, p in known.items() if credentials(n)]})
         token = self.session()
         if not token:
             return self.send(401, {"error": "Bitte anmelden"})
@@ -188,11 +372,7 @@ class Handler(BaseHTTPRequestHandler):
                 print(f"{self.client_address[0]}: Anmeldung fehlgeschlagen", file=sys.stderr, flush=True)
                 return self.send(403, {"error": "Falsches Passwort"})
             blocked["fails"] = 0
-        token, now = secrets.token_urlsafe(32), time.time()
-        with lock:
-            sessions[token] = {"start": now, "seen": now}
-        print(f"{self.client_address[0]}: angemeldet", file=sys.stderr, flush=True)
-        self.send(200, {"ok": True}, cookie=self.make_cookie(token, LIFETIME))
+        self.send(200, {"ok": True}, cookie=self.new_session("Passwort"))
 
     def log_message(self, *args):
         pass
@@ -272,16 +452,39 @@ def acme(mode, fqdn, value):
             print(f"{r['name']}: Zonen nicht abgeholt, die Prüfung kann scheitern", file=sys.stderr)
 
 
+def store_credentials(name):
+    """Fragt Client-ID und Secret ab, damit beides nicht in der Shell-History landet."""
+    if name not in CFG["oauth"]["providers"]:
+        sys.exit("Anbieter: " + ", ".join(CFG["oauth"]["providers"]))
+    if os.geteuid() != 0:
+        sys.exit("Bitte als root ausführen")
+    print(f"Umleitungs-URI beim Anbieter: https://{CFG['tls']['host']}/auth/callback/{name}")
+    client = input("Client-ID: ").strip()
+    secret = getpass.getpass("Client-Secret (bleibt unsichtbar): ").strip()
+    if not client or not secret:
+        sys.exit("Leer, nichts gespeichert")
+    path = os.path.join(CFG["oauth"]["dir"], name + ".json")
+    with open(os.open(path + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        json.dump({"client_id": client, "client_secret": secret}, f)
+        os.fchown(f.fileno(), 0, pwd.getpwnam("dn42admin").pw_gid)
+        os.fchmod(f.fileno(), 0o640)
+    os.replace(path + ".new", path)
+    print(f"Gespeichert in {path}. Der Anbieter erscheint jetzt auf der Anmeldeseite.")
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--hash"]:
         first = getpass.getpass("Neues Passwort (mindestens 12 Zeichen): ")
         if len(first) < 12 or first != getpass.getpass("Wiederholen: "):
             sys.exit("Zu kurz oder nicht gleich")
         print(make_hash(first))
-    elif sys.argv[1:2] == ["--acme"]:
+    elif sys.argv[1:2] in (["--acme"], ["--oauth"]):
         with open(CONFIG, encoding="utf-8") as f:
             CFG = json.load(f)
-        acme(*sys.argv[2:5])
+        if sys.argv[1] == "--acme":
+            acme(*sys.argv[2:5])
+        else:
+            store_credentials("".join(sys.argv[2:3]))
     else:
         with open(sys.argv[1] if len(sys.argv) > 1 else CONFIG, encoding="utf-8") as f:
             CFG = json.load(f)

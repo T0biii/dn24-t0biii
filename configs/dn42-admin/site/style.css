@@ -26,6 +26,8 @@ p { margin: 6px 0; }
 nav { display: flex; flex-wrap: wrap; gap: 4px; }
 button, input, select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; min-height: 40px; padding: 6px 12px; }
 button { cursor: pointer; }
+a.button { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; color: var(--text); background: var(--page); border: 1px solid var(--border); border-radius: 8px; text-decoration: none; }
+a.button:hover { border-color: var(--muted); }
 button:hover { border-color: var(--muted); }
 button:disabled { opacity: .5; cursor: default; }
 button.primary { color: var(--page); background: var(--text); border-color: var(--text); font-weight: 600; }

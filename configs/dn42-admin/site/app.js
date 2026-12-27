@@ -302,8 +302,16 @@ function login() {
   const form = el("form", { onsubmit: (e) => { e.preventDefault(); busy(e, async () => { await api("login", values(form)); location.reload(); }); } },
     el("label", { className: "wide" }, "Passwort", el("input", { type: "password", name: "password", required: true, autocomplete: "current-password" })),
     el("div", { className: "buttons wide" }, el("button", { className: "primary" }, "Anmelden")));
-  $("view").replaceChildren(el("section", { className: "card" }, form));
+  const providers = el("div", { hidden: true });
+  $("view").replaceChildren(el("section", { className: "card" }, providers, form));
   form.querySelector("input").focus();
+  api("providers").then((p) => {
+    if (!p.providers.length) return;
+    providers.append(el("p", { className: "muted" }, "Mit deinem AS anmelden über"),
+      el("div", { className: "buttons" }, p.providers.map((x) => el("a", { className: "button", href: "/auth/login/" + x.id }, x.label))),
+      el("p", { className: "muted", style: "margin-top:20px" }, "Oder mit dem Passwort"));
+    providers.hidden = false;
+  }).catch(() => {});
 }
 
 async function start() {
@@ -313,4 +321,11 @@ async function start() {
 }
 // Den Hinweis auf HTTPS erst zeigen, wenn es ein Zertifikat gibt
 $("plain").hidden = location.protocol === "https:" || document.querySelector("main").dataset.https !== "yes";
+const REFUSED = {
+  "#abbruch": "Die Anmeldung wurde beim Anbieter abgebrochen.",
+  "#abgelaufen": "Die Anmeldung ist abgelaufen. Bitte noch einmal versuchen.",
+  "#konto": "Dieses Konto gehört nicht zum AS dieser Verwaltung.",
+  "#anbieter": "Die Anmeldung über diesen Anbieter klappt gerade nicht. Das Passwort geht weiter.",
+};
+if (REFUSED[location.hash]) { note(REFUSED[location.hash], "critical"); history.replaceState(null, "", "/"); }
 start().catch(() => {});

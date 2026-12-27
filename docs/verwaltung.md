@@ -1,7 +1,7 @@
 # Verwaltungsoberfläche
 
-<https://admin.t0biii.dn42>, nur von [eigenen Geräten](geraete.md) mit eingeschaltetem Tunnel und mit
-Passwort. Sie läuft auf Router 1 und verwaltet von dort auch [Wien](router-wien.md).
+<https://admin.t0biii.dn42>, nur von [eigenen Geräten](geraete.md) mit eingeschaltetem Tunnel. Anmelden
+geht [mit dem eigenen AS](#anmeldung-mit-dem-as) oder mit Passwort. Sie läuft auf Router 1 und verwaltet von dort auch [Wien](router-wien.md).
 
 | Bereich | Was geht |
 |---|---|
@@ -47,7 +47,7 @@ Browser ─ web.py (dn42admin) ─ Unix-Socket ─ agent.py (root, Router 1)
 | Server | Repo |
 |---|---|
 | `/opt/dn42-admin` | [configs/dn42-admin](../configs/dn42-admin) |
-| `/etc/dn42-admin` | `agent.json`, `web.json`; Zertifikat und Schlüssel nur auf dem Server in `/var/lib/dn42-admin-tls`; für Wien [configs/t0biii-dn42-02/dn42-admin](../configs/t0biii-dn42-02/dn42-admin) |
+| `/etc/dn42-admin` | `agent.json`, `web.json`; Zugangsdaten der Anbieter nur auf dem Server in `oauth/`; Zertifikat und Schlüssel nur auf dem Server in `/var/lib/dn42-admin-tls`; für Wien [configs/t0biii-dn42-02/dn42-admin](../configs/t0biii-dn42-02/dn42-admin) |
 | `/etc/systemd/system/dn42-admin*` | [configs/systemd](../configs/systemd) |
 
 ## Installieren und aktualisieren
@@ -72,6 +72,7 @@ Der erste Schritt zeigt den SSH-Schlüssel und legt das Startpasswort in
 ```sh
 systemctl status dn42-admin dn42-admin-agent.socket
 journalctl -u dn42-admin -n 20        # Anmeldungen und Änderungen
+tests/dn42-admin/test_oauth.py        # Anmeldung gegen einen nachgebauten Anbieter
 tests/dn42-admin/run.sh               # Test ohne root in einem eigenen Netz-Namespace, braucht nsd-checkzone
 ```
 
@@ -86,6 +87,29 @@ rm -r /opt/dn42-admin /etc/dn42-admin /var/lib/dn42-admin-tls /etc/systemd/syste
 
 Wien: `rm -r /opt/dn42-admin /etc/dn42-admin /etc/sudoers.d/dn42-admin && userdel -r dn42admin`.
 Peers und DNS laufen weiter.
+
+## Anmeldung mit dem AS
+
+Zugelassen ist nur AS4242422449, und falls der Anbieter den Maintainer nennt, nur `T0BIII-MNT`
+(`oauth` in [web.json](../configs/dn42-admin/web.json)). Das Passwort bleibt als Notzugang.
+
+| Name | Anwendung anlegen |
+|---|---|
+| `iedon` | <https://oauth.dn42>, nicht `auth.iedon.net`, das führt eine eigene Liste |
+| `kioubit` | [OAuth Control Panel](https://dn42.g-load.eu/auth/oauth/) |
+| `hexpnet` | <https://auth.hexp.dn42/auth.html>, „Manage your clients“ |
+
+1. Beim Anbieter eine Webanwendung mit Secret und PKCE anlegen, Umleitungs-URI
+   `https://admin.t0biii.dn42/auth/callback/<Name>`.
+2. Auf Router 1 als root `/opt/dn42-admin/web.py --oauth <Name>` ausführen und Client-ID und Secret
+   eingeben. Sie liegen dann nur dort in `/etc/dn42-admin/oauth/<Name>.json`.
+
+Der Anbieter erscheint danach auf der Anmeldeseite, ohne Neustart. Abschalten: die Datei löschen.
+Wer einen Anbieter einrichtet, vertraut ihm, dass er das AS richtig prüft. Klappt es nicht, steht der
+Grund in `journalctl -u dn42-admin -n 20`.
+
+`web.py` darf dafür das dn42 und Kioubits feste Adressen erreichen. Ändern die sich, müssen sie in
+`dn42-admin.service` angepasst werden.
 
 ## HTTPS
 

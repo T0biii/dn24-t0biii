@@ -20,7 +20,10 @@ ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 IPAddressDeny=any
-IPAddressAllow=localhost 172.22.124.16/28
+# Eigene Geräte und Wien, dazu die Anbieter für die Anmeldung: im dn42 und Kioubit im Internet
+IPAddressAllow=localhost 172.20.0.0/14 fd00::/8 116.203.141.239 2a01:4f8:c2c:3b65::1
+# Der Router selbst fragt keinen Resolver, der .dn42 kennt
+BindReadOnlyPaths=/opt/dn42-admin/resolv.conf:/etc/resolv.conf
 TasksMax=64
 MemoryMax=192M
 
