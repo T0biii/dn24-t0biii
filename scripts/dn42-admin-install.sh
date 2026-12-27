@@ -39,6 +39,7 @@ muc)
   install -d /opt/dn42-admin/site && install -m 644 configs/dn42-admin/site/* /opt/dn42-admin/site/
   install -m 644 configs/docker-status/dn42-root-ca.crt /opt/dn42-admin/site/
   install -m 644 configs/dn42-admin/web.json /etc/dn42-admin/
+  install -d -m 750 -g dn42admin /etc/dn42-admin/oauth  # Zugangsdaten der Anbieter, nie im Repo
   install -m 755 configs/dn42-admin/*.sh /opt/dn42-admin/
   install -m 644 configs/dn42-admin/resolv.conf /opt/dn42-admin/
   command -v lego >/dev/null || apt-get install -y --no-install-recommends lego

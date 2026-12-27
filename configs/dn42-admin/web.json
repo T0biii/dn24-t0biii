@@ -10,6 +10,19 @@
   },
   "acme_zone": "t0biii.dn42",
   "password_file": "/etc/dn42-admin/password",
+  "oauth": {
+    "asn": 4242422449,
+    "maintainers": ["T0BIII-MNT"],
+    "dir": "/etc/dn42-admin/oauth",
+    "providers": {
+      "iedon": {"label": "iEdon (oauth.dn42)", "url": "https://oauth.dn42", "issuer": "https://oauth.dn42"},
+      "kioubit": {
+        "label": "Kioubit", "url": "https://dn42.g-load.eu", "issuer": "https://dn42.g-load.eu",
+        "secret_in_body": true
+      },
+      "hexpnet": {"label": "HExpNetwork", "url": "https://auth.hexp.dn42", "issuer": "https://auth42.hexpnet.work"}
+    }
+  },
   "routers": [
     {"name": "router-muc-1", "socket": "/run/dn42-admin/agent.sock"},
     {
