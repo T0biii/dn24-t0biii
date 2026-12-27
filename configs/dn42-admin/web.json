@@ -6,7 +6,7 @@
     "port": 443,
     "cert": "/var/lib/dn42-admin-tls/certificates/admin.t0biii.dn42.crt",
     "key": "/var/lib/dn42-admin-tls/certificates/admin.t0biii.dn42.key",
-    "redirect": false
+    "redirect": true
   },
   "acme_zone": "t0biii.dn42",
   "password_file": "/etc/dn42-admin/password",
