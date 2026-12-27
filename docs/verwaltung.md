@@ -97,8 +97,8 @@ das als zwei DNS-Änderungen. Die Seite selbst und ihre Adresse bleiben im dn42 
 Ist burble nicht erreichbar, versucht es der Timer alle 15 Minuten weiter:
 `journalctl -u dn42-admin-cert -n 20`.
 
-HTTP bleibt daneben nutzbar, bis HTTPS auf allen Geräten klappt. Danach in
-`/etc/dn42-admin/web.json` `"redirect": true` setzen und `systemctl restart dn42-admin`.
+HTTP leitet auf HTTPS um, nur das Root-Zertifikat gibt es weiter ohne HTTPS. Klemmt HTTPS einmal, in
+`/etc/dn42-admin/web.json` `"redirect": false` setzen und `systemctl restart dn42-admin`.
 
 ### Root-Zertifikat auf den Geräten
 
