@@ -72,6 +72,9 @@ Am 24.12.2026 neu: Grafana mit Verlauf über 90 Tage, nur von eigenen Geräten e
 Der eigene Resolver zählt dafür Anfragen, speichert aber keine Namen.
 Einzelheiten in [grafana.md](grafana.md). Seit dem Abend zeigt es auch den Router in Wien.
 
+Seit dem 29.12.2026 laufen `dn42-status` und `dn42-metrics` als Dienste durch und messen selbst
+jede Minute. Vorher startete sie ein Timer, und Wazuh meldete jede Minute einen Dienststart.
+
 ## 9. Tunnel für den PC
 
 Am 24.12.2026 neu: Tunnel `pc` mit Zugriff wie beim Handy, siehe [geraete.md](geraete.md).

@@ -3,7 +3,7 @@ Description=Collect dn42 status for Grafana
 After=bird.service nsd.service
 
 [Service]
-Type=oneshot
+Type=exec
 # bird darf die Sockets von BIRD und NSD lesen, NET_ADMIN braucht "wg show"
 User=bird
 Group=bird
@@ -24,4 +24,9 @@ ProtectControlGroups=yes
 RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
 IPAddressDeny=any
 IPAddressAllow=fd5d:e0ef:e7e3::54 172.20.0.53 fe80::/10
-TimeoutStartSec=45
+# Läuft durch und misst selbst jede Minute. Ein Timer würde jede Minute einen Dienststart melden.
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -73,7 +73,7 @@ services:
         cpus: 1.0
         logging: *logging
 
-    # Werte des Servers und die Datei von dn42-metrics.timer.
+    # Werte des Servers und die Datei von dn42-metrics.
     # Host-Netz, weil er sonst nur seine eigenen Netzwerkkarten sieht.
     node:
         container_name: dn42node
