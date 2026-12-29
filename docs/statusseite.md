@@ -7,7 +7,7 @@ Zeigt für beide Router (`router-muc-1` und `router-vie-1`) den Zustand der Peer
 BIRD, dazu die Verbindung zwischen den Routern.
 
 ```
-birdc, wg, NSD, ping -- collect.py (systemd-Timer, jede Minute) -- status.json
+birdc, wg, NSD, ping -- collect.py (Dienst, misst jede Minute) -- status.json
                                                                        |
 Browser -- Cloudflare -- cloudflared (Docker) -- nginx (Docker) -------+
 Browser im dn42 ------------------------------- nginx (Docker, eigener Container)
@@ -22,7 +22,7 @@ BIRD, WireGuard oder Docker.
 | Server | Repo |
 |---|---|
 | `/opt/docker-status` | [configs/docker-status](../configs/docker-status) |
-| `/etc/systemd/system/dn42-status.{service,timer}`, `dn42-lg.{service,socket}`, `dn42-cert.{service,timer}` | [configs/systemd](../configs/systemd) |
+| `/etc/systemd/system/dn42-status.service`, `dn42-lg.{service,socket}`, `dn42-cert.{service,timer}` | [configs/systemd](../configs/systemd) |
 | `/var/lib/dn42-status/public/status.json` | Daten der Seite, öffentlich |
 | `/var/lib/dn42-status/metrics.json` | alle Rohwerte für Grafana, nur für root und Gruppe `bird` |
 | `/var/lib/dn42-status/state.json` | Verlauf und Zählerstände |
@@ -90,10 +90,9 @@ Als root im Repo:
 
 ```sh
 cp -r configs/docker-status /opt/
-cp configs/systemd/dn42-status.* configs/systemd/dn42-lg.* configs/systemd/dn42-cert.* /etc/systemd/system/
+cp configs/systemd/dn42-status.service configs/systemd/dn42-lg.* configs/systemd/dn42-cert.* /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now dn42-status.timer dn42-lg.socket
-systemctl start dn42-status.service
+systemctl enable --now dn42-status dn42-lg.socket
 cd /opt/docker-status && docker compose up -d status
 ```
 
@@ -170,14 +169,14 @@ Es muss kein Port in der Firewall geöffnet werden. Abschalten:
 
 ## Peers ändern
 
-`/opt/docker-status/peers.json` anpassen, der nächste Lauf übernimmt es. Peers mit
+`/opt/docker-status/peers.json` anpassen, die nächste Messung übernimmt es. Peers mit
 `"expected": true` zählen für den Gesamtstatus, die anderen stehen unter „Weitere
 Verbindungen".
 
 ## Fehlersuche
 
 ```sh
-systemctl list-timers dn42-status.timer
+systemctl status dn42-status
 journalctl -u dn42-status -n 20
 docker logs --tail 20 dn42status-tunnel
 ```

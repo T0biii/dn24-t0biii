@@ -2,7 +2,7 @@
 Description=Convert dn42 status and service values to metrics for Grafana
 
 [Service]
-Type=oneshot
+Type=exec
 # Gruppe bird für metrics.json
 SupplementaryGroups=bird
 CapabilityBoundingSet=
@@ -19,4 +19,9 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictAddressFamilies=AF_UNIX
-TimeoutStartSec=45
+# Läuft durch und misst selbst jede Minute. Ein Timer würde jede Minute einen Dienststart melden.
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

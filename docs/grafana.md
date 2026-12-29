@@ -31,14 +31,14 @@ collect.py (Statusseite) ─ metrics.json ─┐
 eigener Resolver, Container ─────────────┴ metrics.py ─ node-exporter ─ VictoriaMetrics ─ Grafana
 ```
 
-`dn42-metrics.timer` wandelt jede Minute die Werte um, die die [Statusseite](statusseite.md)
+`dn42-metrics` läuft als Dienst durch und wandelt jede Minute die Werte um, die die [Statusseite](statusseite.md)
 schon gesammelt hat. BIRD, WireGuard und NSD werden also nur einmal abgefragt, und kein
-Container kommt an den BIRD-Socket. Ohne `dn42-status.timer` fehlen diese Werte.
+Container kommt an den BIRD-Socket. Ohne `dn42-status` fehlen diese Werte.
 
 | Server | Repo |
 |---|---|
 | `/opt/docker-grafana` | [configs/docker-grafana](../configs/docker-grafana) |
-| `/etc/systemd/system/dn42-metrics.*` | [configs/systemd](../configs/systemd) |
+| `/etc/systemd/system/dn42-metrics.service` | [configs/systemd](../configs/systemd) |
 
 | Container | Aufgabe | Speicherlimit |
 |---|---|---|
@@ -76,8 +76,8 @@ cp configs/systemd-network/dn42svc.network /etc/systemd/network/ && networkctl r
 cp configs/nftables/dn42.nft /etc/nftables-dn42.nft && systemctl restart dn42-firewall
 cp -r configs/docker-grafana /opt/
 install -d -o 10102 -g 10102 -m 700 /opt/docker-grafana/data
-cp configs/systemd/dn42-metrics.* /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now dn42-metrics.timer
+cp configs/systemd/dn42-metrics.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now dn42-metrics
 
 cd /opt/docker-grafana && docker compose build
 (umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=' > /root/grafana-admin-password)
@@ -102,7 +102,7 @@ Das Grafana-Image braucht rund 900 MB, vorher `df -h /` prüfen und danach alte 
 
 ```sh
 docker compose -f /opt/docker-grafana/compose.yml ps
-systemctl list-timers dn42-metrics.timer
+systemctl status dn42-metrics
 journalctl -u dn42-metrics -n 20
 head /var/lib/dn42-metrics/dn42.prom
 ```
@@ -111,8 +111,8 @@ head /var/lib/dn42-metrics/dn42.prom
 
 ```sh
 cd /opt/docker-grafana && docker compose down -v
-systemctl disable --now dn42-metrics.timer
-rm -r /opt/docker-grafana /var/lib/dn42-metrics /etc/systemd/system/dn42-metrics.*
+systemctl disable --now dn42-metrics
+rm -r /opt/docker-grafana /var/lib/dn42-metrics /etc/systemd/system/dn42-metrics.service
 ```
 
 `down -v` und `rm` löschen auch alle gesammelten Werte.

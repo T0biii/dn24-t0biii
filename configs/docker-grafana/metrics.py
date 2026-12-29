@@ -6,15 +6,19 @@ metrics.json umgewandelt. Dazu kommen CPU und Speicher der Dienste, und wo Docke
 installiert ist, der eigene Resolver und die Container.
 Vom Resolver werden nur Summen gelesen, nie abgefragte Namen.
 
-Aufruf: metrics.py metrics.json peers.json ziel.prom [systemd-Dienst ...]
+Läuft als Dienst durch und misst jede Minute, --once misst nur einmal.
+Aufruf: metrics.py [--once] metrics.json peers.json ziel.prom [systemd-Dienst ...]
 """
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+SECOND = 25  # in jeder Minute, kurz nachdem dn42-status die Werte gesammelt hat
+ROUND_MAX = 45
 MAX_AGE = 180  # ältere Werte weglassen, dann zeigt Grafana eine Lücke statt alter Zahlen
 CGROUP = Path("/sys/fs/cgroup/system.slice")
 DOCKER = "/usr/bin/docker"
@@ -165,8 +169,10 @@ def containers():
             resolver()
 
 
-def main():
-    source, peers_file, target = map(Path, sys.argv[1:4])
+def measure(source, peers_file, target, *units):
+    source, peers_file, target = Path(source), Path(peers_file), Path(target)
+    lines.clear()
+    seen.clear()
     try:
         data = json.loads(source.read_text())
         conf = json.loads(peers_file.read_text())
@@ -175,7 +181,7 @@ def main():
             status(data, conf)
     except (OSError, ValueError) as err:
         print(f"{source}: {err}", file=sys.stderr)
-    for unit in sys.argv[4:]:
+    for unit in units:
         usage(unit, CGROUP / f"{unit}.service")
     if Path(DOCKER).exists():
         containers()
@@ -185,6 +191,21 @@ def main():
     tmp.write_text("\n".join(lines) + "\n")
     tmp.chmod(0o644)
     os.replace(tmp, target)
+
+
+def main():
+    args = sys.argv[1:]
+    if args[0] == "--once":
+        measure(*args[1:])
+        return
+    while True:
+        signal.alarm(ROUND_MAX)  # hängt eine Messung, beendet das den Dienst und systemd startet ihn neu
+        try:
+            measure(*args)
+        except Exception as err:  # nächste Minute neu versuchen
+            print(f"Messung fehlgeschlagen: {err!r}", file=sys.stderr, flush=True)
+        signal.alarm(0)
+        time.sleep((SECOND - time.time()) % 60)
 
 
 if __name__ == "__main__":

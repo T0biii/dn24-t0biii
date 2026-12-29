@@ -3,7 +3,7 @@ Description=Collect dn42 status for the status page
 After=bird.service
 
 [Service]
-Type=oneshot
+Type=exec
 # bird darf die Sockets von BIRD und NSD lesen, NET_ADMIN braucht "wg show"
 User=bird
 Group=bird
@@ -25,4 +25,9 @@ RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
 # dn42-Resolver, Messwerte vom Router Wien und Ping über die Tunnel
 IPAddressDeny=any
 IPAddressAllow=fd5d:e0ef:e7e3::53 fd5d:e0ef:e7e3:d053::/64 172.22.124.19 192.168.92.0/28 172.20.0.53 172.22.124.30 fe80::/10
-TimeoutStartSec=45
+# Läuft durch und misst selbst jede Minute. Ein Timer würde jede Minute einen Dienststart melden.
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

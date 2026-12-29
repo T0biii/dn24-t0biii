@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Sammelt den dn42-Zustand für die Statusseite.
 
-Läuft per systemd-Timer auf dem Host und schreibt drei Dateien:
+Läuft als Dienst auf dem Host, misst jede Minute (mit --once nur einmal) und schreibt drei Dateien:
 
-public/status.json  für die Webseite, öffentlich. Hier kommt nur hinein, was main()
+public/status.json  für die Webseite, öffentlich. Hier kommt nur hinein, was collect()
                     ausdrücklich einträgt: keine Endpoints, Ports, Schlüssel,
                     Datenmengen und nichts zu privaten Tunneln.
 metrics.json        alle Rohwerte für Grafana, nur für root und die Gruppe bird
@@ -12,6 +12,7 @@ state.json          Verlauf und Zählerstände für den nächsten Lauf
 import json
 import os
 import re
+import signal
 import socket
 import ssl
 import struct
@@ -23,6 +24,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
+SECOND = 0  # in jeder Minute
+ROUND_MAX = 45
 BUCKET = 900  # 15 Minuten
 BUCKETS = 96  # 24 Stunden
 HANDSHAKE_MAX = 300
@@ -366,9 +369,9 @@ def write_json(path, data, mode=0o644):
     os.replace(tmp, path)
 
 
-def main():
-    conf = json.loads(Path(sys.argv[1]).read_text())
-    state_dir = Path(sys.argv[2])
+def collect(conf_file, state_dir):
+    conf = json.loads(Path(conf_file).read_text())
+    state_dir = Path(state_dir)
     state_file = state_dir / "state.json"
     try:
         state = json.loads(state_file.read_text())
@@ -502,6 +505,21 @@ def main():
         "dns": {"raw": raw or old_dns.get("raw", {}), "checks": checks_run + (0 if raw else old_dns.get("checks", 0)),
                 "checks_total": checks_total, "hours": hours, "resolvable": resolvable},
     }, 0o640)
+
+
+def main():
+    args = sys.argv[1:]
+    if args[0] == "--once":
+        collect(*args[1:])
+        return
+    while True:
+        signal.alarm(ROUND_MAX)  # hängt eine Messung, beendet das den Dienst und systemd startet ihn neu
+        try:
+            collect(*args)
+        except Exception as err:  # nächste Minute neu versuchen
+            print(f"Messung fehlgeschlagen: {err!r}", file=sys.stderr, flush=True)
+        signal.alarm(0)
+        time.sleep((SECOND - time.time()) % 60)
 
 
 if __name__ == "__main__":

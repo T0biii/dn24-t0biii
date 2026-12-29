@@ -141,10 +141,9 @@ apt install --no-install-recommends -o Dpkg::Options::=--force-confold prometheu
 
 install -d /opt/dn42-metrics
 cp configs/docker-status/collect.py configs/docker-grafana/metrics.py $W/metrics/peers.json /opt/dn42-metrics/
-cp $W/systemd/dn42-status.* $W/systemd/dn42-metrics.* /etc/systemd/system/
+cp $W/systemd/dn42-status.service $W/systemd/dn42-metrics.service /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now dn42-status.timer dn42-metrics.timer
-systemctl start dn42-status dn42-metrics
+systemctl enable --now dn42-status dn42-metrics
 ```
 
 Prüfen: `head /var/lib/dn42-metrics/dn42.prom` und
