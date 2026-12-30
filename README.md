@@ -10,6 +10,7 @@ flowchart TB
     peers1["<b>Peers</b><br/>Kioubit<br/>LARE, Frankfurt<br/>sidereal, Falkenstein<br/>NATLAN, Gravelines<br/>ANDREW-AS, London<br/>RoutedBits, Frankfurt<br/>iEdon, Frankfurt"]
     geraete["<b>Eigene Geräte</b><br/>Handy, PC"]
     internet["<b>Internet</b><br/>Browser"]
+    dn42["<b>dn42</b><br/>Browser"]
 
     r1["<b>Router 1</b><br/>t0biii-dn42-01<br/>AS4242422449<br/>BIRD, StayRTR"]
     r2["<b>Router Wien</b><br/>t0biii-dn42-02<br/>AS4242422449<br/>BIRD, StayRTR"]
@@ -23,6 +24,7 @@ flowchart TB
     peers1 <-->|"WireGuard, BGP"| r1
     geraete -.->|"WireGuard"| r1
     internet -.->|"Cloudflare Tunnel"| status
+    dn42 -.->|"status.t0biii.dn42"| status
     r1 <==>|"WireGuard, iBGP"| r2
     r1 --- ns1
     r1 --- intern
