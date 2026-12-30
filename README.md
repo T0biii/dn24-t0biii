@@ -3,6 +3,44 @@
 Dokumentation, Configs und Hilfsskripte für die dn42-Router
 `t0biii-dn42-01` und `t0biii-dn42-02` (Wien).
 
+## Überblick
+
+```mermaid
+flowchart TB
+    peers1["<b>Peers</b><br/>Kioubit<br/>LARE, Frankfurt<br/>sidereal, Falkenstein<br/>NATLAN, Gravelines<br/>ANDREW-AS, London<br/>RoutedBits, Frankfurt<br/>iEdon, Frankfurt"]
+    geraete["<b>Eigene Geräte</b><br/>Handy, PC"]
+    internet["<b>Internet</b><br/>Browser"]
+    dn42["<b>dn42</b><br/>Browser"]
+
+    r1["<b>Router 1</b><br/>t0biii-dn42-01<br/>AS4242422449<br/>BIRD, StayRTR"]
+    r2["<b>Router Wien</b><br/>t0biii-dn42-02<br/>AS4242422449<br/>BIRD, StayRTR"]
+
+    ns1["<b>DNS</b><br/>ns1"]
+    intern["<b>Nur für eigene Geräte</b><br/>Resolver, Grafana,<br/>Verwaltung"]
+    status["<b>Statusseite</b><br/>mit Looking Glass"]
+    ns2["<b>DNS</b><br/>ns2"]
+    peers2["<b>Peers</b><br/>iEdon, Nürnberg<br/>RoutedBits, Mailand"]
+
+    peers1 <-->|"WireGuard, BGP"| r1
+    geraete -.->|"WireGuard"| r1
+    internet -.->|"Cloudflare Tunnel"| status
+    dn42 -.->|"status.t0biii.dn42"| status
+    r1 <==>|"WireGuard, iBGP"| r2
+    r1 --- ns1
+    r1 --- intern
+    r1 --- status
+    r2 <-->|"WireGuard, BGP"| peers2
+    r2 --- ns2
+
+    classDef router stroke-width:3px
+    class r1,r2 router
+```
+
+Jeder Peer hat einen eigenen WireGuard-Tunnel mit einer BGP-Session. ASNs und Details
+stehen in [setup.md](docs/setup.md#peers) und [router-wien.md](docs/router-wien.md#peers-in-wien).
+
+## Inhalt
+
 | Pfad | Inhalt |
 |---|---|
 | [docs/setup.md](docs/setup.md) | Aufbau des Routers, Stand der Erfassung |
