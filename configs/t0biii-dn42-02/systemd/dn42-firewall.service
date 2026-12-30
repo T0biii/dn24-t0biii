@@ -1,13 +1,20 @@
 [Unit]
 Description=dn42 firewall rules
-Before=network-pre.target
+# Ohne DefaultDependencies=no entsteht mit cloud-init ein Ordnungszyklus beim Booten,
+# danach hängen cloud-config und die apt-Timer
+DefaultDependencies=no
+After=local-fs.target
+Before=network-pre.target shutdown.target
 Wants=network-pre.target
+Conflicts=shutdown.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/sbin/nft -f /etc/nftables-dn42.nft
+ExecStart=/usr/sbin/nft -f /etc/nftables-wan.nft
 ExecStop=/usr/sbin/nft delete table inet dn42
+ExecStop=/usr/sbin/nft delete table inet wan
 
 [Install]
 WantedBy=multi-user.target

@@ -5,5 +5,9 @@ services:
             - "127.0.0.1:8282:8282"
         restart: always
         image: rpki/stayrtr
-        #network_mode: "host"
         command: -checktime=false -cache=https://dn42.burble.com/roa/dn42_roa_46.json
+        read_only: true
+        cap_drop: [ALL]
+        security_opt: ["no-new-privileges:true"]
+        mem_limit: 128m
+        pids_limit: 64

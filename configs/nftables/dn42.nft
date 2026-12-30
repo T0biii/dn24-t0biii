@@ -10,6 +10,10 @@ define SERVICES = { "br-dn42dns", "br-dn42web" }
 define GRAFANA = "br-dn42graf"
 define WIEN = "dn42-02"
 define CLIENTS = { "handy", "pc" }
+# TCP-Ports, die aus dem Internet erreichbar sind. Die echte Liste steht nur auf dem Server in
+# /etc/nftables-dn42.d/wan.nft. Fehlt sie, bleibt alles offen, damit SSH nie ausgesperrt wird
+define WAN_TCP = { 1-65535 }
+include "/etc/nftables-dn42.d/*.nft"
 # Verwaltungsoberfläche, nur für eigene Geräte
 define ADMIN = 172.22.124.25
 define RESOLVER4 = 172.22.124.21
@@ -43,6 +47,15 @@ table inet dn42 {
 		# und die Verwaltungsoberfläche
 		iifname $CLIENTS ip daddr $ADMIN tcp dport { 80, 443 } accept
 		iifname $CLIENTS reject
+		# Internet: nur, was hier steht. UDP ab 1024 bleibt offen, weil die Verwaltung für neue
+		# Tunnel jeden Port ab 1024 erlaubt
+		iifname $WAN ct state established,related accept
+		iifname $WAN meta l4proto { icmp, ipv6-icmp } accept
+		iifname $WAN tcp dport $WAN_TCP accept
+		iifname $WAN udp dport 1024-65535 accept
+		iifname $WAN udp sport 67 udp dport 68 accept
+		iifname $WAN ip6 saddr fe80::/10 udp dport 546 accept
+		iifname $WAN drop
 	}
 	chain forward {
 		type filter hook forward priority filter; policy accept;
@@ -51,6 +64,8 @@ table inet dn42 {
 		iifname $WAN oifname $TUNNELS drop
 		# DNS und Statusseite (Docker) nur aus dem dn42, selbst bauen sie nichts auf
 		iifname $WAN oifname $SERVICES drop
+		# Veröffentlichte Docker-Ports gehen an input vorbei, deshalb hier sperren
+		iifname $WAN ct state new drop
 		iifname $SERVICES ct state new drop
 		# Grafana nur für eigene Geräte, selbst fragt es nur die Metriken in Wien ab
 		iifname $GRAFANA oifname $WIEN ip daddr 172.22.124.30 tcp dport 9100 ct state new accept

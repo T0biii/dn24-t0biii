@@ -79,6 +79,20 @@ jede Minute. Vorher startete sie ein Timer, und Wazuh meldete jede Minute einen 
 
 Am 24.12.2026 neu: Tunnel `pc` mit Zugriff wie beim Handy, siehe [geraete.md](geraete.md).
 
+## 10. Allgemeine Absicherung
+
+Am 27.12.2026 auf Router 1:
+
+- **Firewall:** Aus dem Internet kommt nur durch, was `configs/nftables/dn42.nft` erlaubt, bei TCP
+  die Ports in `/etc/nftables-dn42.d/wan.nft`, siehe [betrieb.md](betrieb.md#ports-aus-dem-internet).
+- **SSH:** nur Schlüssel, `configs/ssh/00-hardening.conf` für `/etc/ssh/sshd_config.d/`.
+- **Kernel:** keine ICMP-Redirects, `configs/sysctl.d/91-hardening.conf`. Forwarding und
+  `rp_filter` bleiben, wie sie das Routing braucht.
+- **LLMNR** ist aus, `configs/systemd-resolved/10-no-llmnr.conf` für `/etc/systemd/resolved.conf.d/`.
+- **StayRTR** läuft ohne Schreibrechte und Capabilities.
+- **`dn42-firewall.service`** startet ohne Standardabhängigkeiten, sonst kann beim Booten ein
+  Ordnungszyklus entstehen.
+
 ## Zurücknehmen
 
 Die Befehle gelten für die Punkte 1 bis 5. Das Backup enthält `max version 1;` nicht,
